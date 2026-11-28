@@ -30,8 +30,7 @@ acessam o banco diretamente.
 | `POST` | `/api/auth/register` | pública | Cria conta e retorna JWT |
 | `POST` | `/api/auth/login` | pública | Autentica e retorna JWT |
 | `GET` | `/api/auth/me` | JWT | Perfil do usuário autenticado |
-| `POST` | `/api/auth/logout` | pública | Encerra a sessão no cliente |
-| `POST` | `/api/auth/forgot-password` | pública | Gera token de recuperação |
+| `POST` | `/api/auth/forgot-password` | pública | Envia por e-mail o link de recuperação |
 | `POST` | `/api/auth/reset-password` | pública | Redefine a senha com token |
 | `DELETE` | `/api/auth/account` | JWT | Desativa a própria conta |
 | `GET` | `/api/categorias` | pública | Lista categorias |
@@ -73,6 +72,18 @@ acessam o banco diretamente.
 - JWT HS256 assinado com `JWT_SECRET`; expiração em `JWT_EXPIRE_MINUTES`.
 - Envie `Authorization: Bearer <token>` nas rotas protegidas.
 - `GET /api/eventos` aceita token opcional para preencher `is_favorite`.
+## Recuperação de senha
+
+`POST /api/auth/forgot-password` sempre responde com a mesma mensagem, exista ou
+não a conta. Para contas ativas, gera um token de uso único válido por 30
+minutos (guardado só como hash) e envia por SMTP o link
+`<FRONTEND_URL>/#/redefinir-senha?token=...`. Pedir um novo link invalida os
+anteriores. O envio acontece depois da resposta; se o SMTP falhar, o erro vai
+para o log e o cliente não é afetado.
+
+Configure `FRONTEND_URL` e `SMTP_*` no `.env` (ver `devops/.env.example`). Sem
+`SMTP_HOST`, nada é enviado e a API registra um aviso. Com `DEBUG=true`, a
+resposta também traz o token em `reset_token`, para desenvolvimento.
 
 Conta de demonstração criada pelo seed:
 

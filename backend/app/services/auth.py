@@ -4,11 +4,17 @@ import hashlib
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..exceptions import AuthenticationError, BusinessRuleError, ConflictError
+from ..exceptions import (
+    AuthenticationError,
+    BusinessRuleError,
+    ConflictError,
+)
+from ..mailer import EmailMessage
 from ..models import NotificationPreference, PasswordResetToken, User, UserInterest
 from ..repositories import users as users_repo
 from ..schemas import (
@@ -84,31 +90,70 @@ async def login(session: AsyncSession, email: str, password: str) -> TokenRespon
     return await _token_response(session, user)
 
 
+def build_reset_email(to: str, token: str, frontend_url: str) -> EmailMessage:
+    link = f"{frontend_url.rstrip('/')}/#/redefinir-senha?token={quote(token)}"
+    minutes = int(RESET_TOKEN_TTL.total_seconds() // 60)
+    text = (
+        "Olá!\n\n"
+        "Recebemos um pedido para redefinir a senha da sua conta no IlhaRolê.\n"
+        f"Use o link abaixo em até {minutes} minutos (ele só funciona uma vez):\n\n"
+        f"{link}\n\n"
+        "Se você não fez esse pedido, ignore este e-mail: sua senha continua a mesma."
+    )
+    html = (
+        "<p>Olá!</p>"
+        "<p>Recebemos um pedido para redefinir a senha da sua conta no IlhaRolê. "
+        f"Use o link abaixo em até {minutes} minutos (ele só funciona uma vez):</p>"
+        f'<p><a href="{link}">Redefinir minha senha</a></p>'
+        "<p>Se você não fez esse pedido, ignore este e-mail: "
+        "sua senha continua a mesma.</p>"
+    )
+    return EmailMessage(
+        to=to,
+        subject="Redefinição de senha — IlhaRolê",
+        text=text,
+        html=html,
+    )
+
+
 async def forgot_password(
-    session: AsyncSession, email: str, *, expose_token: bool
-) -> ForgotPasswordResponse:
-    """Gera token de uso único; a resposta não revela se o e-mail existe."""
+    session: AsyncSession,
+    email: str,
+    *,
+    expose_token: bool,
+    frontend_url: str,
+) -> tuple[ForgotPasswordResponse, EmailMessage | None]:
+    """Gera um token de uso único e a mensagem a enviar.
+
+    Um token novo invalida os anteriores. A resposta é a mesma exista ou não
+    a conta; a mensagem só é devolvida quando há conta ativa.
+    """
     user = await users_repo.find_active_by_email(session, email)
 
     token: str | None = None
+    message: EmailMessage | None = None
     if user is not None:
+        now = datetime.now(timezone.utc)
         token = secrets.token_urlsafe(32)
+        await users_repo.invalidate_reset_tokens(session, user.id, now)
         session.add(
             PasswordResetToken(
                 user_id=user.id,
                 token_hash=_token_hash(token),
-                expires_at=datetime.now(timezone.utc) + RESET_TOKEN_TTL,
+                expires_at=now + RESET_TOKEN_TTL,
             )
         )
         await session.commit()
+        message = build_reset_email(user.email, token, frontend_url)
 
-    return ForgotPasswordResponse(
+    response = ForgotPasswordResponse(
         message=(
             "Se o e-mail estiver cadastrado, enviaremos um link de "
             "redefinição de uso único."
         ),
         reset_token=token if expose_token else None,
     )
+    return response, message
 
 
 async def reset_password(session: AsyncSession, payload: ResetPasswordRequest) -> None:
@@ -120,11 +165,14 @@ async def reset_password(session: AsyncSession, payload: ResetPasswordRequest) -
         raise BusinessRuleError("Token inválido, expirado ou já utilizado")
 
     user = await users_repo.get_user(session, reset_token.user_id)
-    if user is None:
-        raise BusinessRuleError("Usuário não encontrado")
+    if user is None or not user.is_active or user.deleted_at is not None:
+        raise BusinessRuleError("Token inválido, expirado ou já utilizado")
 
     user.password_hash = hash_password(payload.new_password)
     reset_token.used_at = now
+    await session.commit()
+
+
     await session.commit()
 
 

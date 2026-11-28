@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
 from ..db import get_session
+from ..mailer import Mailer, get_mailer, send_safely
 from ..models import User
 from ..schemas import (
     ForgotPasswordRequest,
@@ -62,11 +63,19 @@ async def logout() -> MessageResponse:
 @router.post("/forgot-password", response_model=ForgotPasswordResponse)
 async def forgot_password(
     payload: ForgotPasswordRequest,
+    background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
+    mailer: Mailer = Depends(get_mailer),
 ) -> ForgotPasswordResponse:
-    return await auth_service.forgot_password(
-        session, str(payload.email), expose_token=settings.debug
+    response, message = await auth_service.forgot_password(
+        session,
+        str(payload.email),
+        expose_token=settings.debug,
+        frontend_url=settings.frontend_url,
     )
+    if message is not None:
+        background_tasks.add_task(send_safely, mailer, message)
+    return response
 
 
 @router.post("/reset-password", response_model=MessageResponse)

@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Iterable
 from datetime import datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import (
@@ -114,3 +114,18 @@ async def find_valid_reset_token(
             PasswordResetToken.expires_at > now,
         )
     )
+
+
+async def invalidate_reset_tokens(
+    session: AsyncSession, user_id: uuid.UUID, now: datetime
+) -> None:
+    """Marca como usados os tokens ainda válidos do usuário."""
+    await session.execute(
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.user_id == user_id,
+            PasswordResetToken.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
+

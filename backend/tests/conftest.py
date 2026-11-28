@@ -140,6 +140,27 @@ async def client(session_factory) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
+class FakeMailer:
+    """Guarda as mensagens em vez de enviá-las."""
+
+    def __init__(self) -> None:
+        self.sent: list[Any] = []
+        self.fail = False
+
+    def send(self, message) -> None:
+        if self.fail:
+            raise RuntimeError("SMTP indisponível")
+        self.sent.append(message)
+
+
+@pytest.fixture
+def mailer(client) -> FakeMailer:
+    from app.mailer import get_mailer
+    from app.main import app
+
+    fake = FakeMailer()
+    app.dependency_overrides[get_mailer] = lambda: fake
+    return fake
 
 
 def future(days: int = 7, hours: int = 0) -> datetime:
@@ -173,6 +194,8 @@ async def register(
 
 def bearer(token_response: dict[str, Any]) -> dict[str, str]:
     return {"Authorization": f"Bearer {token_response['access_token']}"}
+
+
 
 
 @pytest.fixture
