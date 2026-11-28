@@ -1,7 +1,10 @@
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import quote_plus
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
 
 
 class Settings(BaseSettings):
@@ -33,6 +36,19 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 1440
     debug: bool = False
+
+
+    # Endereço público do front-end, usado nos links enviados por e-mail.
+    frontend_url: str = "http://localhost:5173"
+
+    # E-mail transacional. Sem smtp_host, nenhum e-mail é enviado.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_security: Literal["starttls", "ssl", "none"] = "starttls"
+    smtp_timeout: int = 10
 
     @property
     def sqlalchemy_database_url(self) -> str:

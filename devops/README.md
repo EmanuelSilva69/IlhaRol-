@@ -122,6 +122,12 @@ docker compose -f devops/docker-compose.yml up -d --build web
 | `JWT_SECRET` | `change-me-in-local-env` | Chave de assinatura dos tokens JWT |
 | `JWT_EXPIRE_MINUTES` | `1440` | Expiração do token em minutos |
 | `DEBUG` | `true` (Compose) | Expõe o token de recuperação na resposta local |
+| `FRONTEND_URL` | `http://localhost:5173` | Base do link `/#/redefinir-senha?token=...` enviado por e-mail |
+| `SMTP_HOST` | vazio | Servidor SMTP; vazio desativa o envio de e-mails |
+| `SMTP_PORT` | `587` | Porta do SMTP |
+| `SMTP_USER` / `SMTP_PASSWORD` | vazio | Credenciais do SMTP (dispensadas se `SMTP_USER` for vazio) |
+| `SMTP_FROM` | `SMTP_USER` | Remetente, p. ex. `IlhaRolê <no-reply@dominio>` |
+| `SMTP_SECURITY` | `starttls` | `starttls`, `ssl` ou `none` |
 | `DB_POOL_SIZE` | `10` | Conexões mantidas no pool da API |
 | `DB_MAX_OVERFLOW` | `20` | Conexões extras permitidas |
 | `DB_POOL_RECYCLE` | `1800` | Reciclagem de conexões (segundos) |
@@ -140,6 +146,7 @@ docker compose -f devops/docker-compose.yml up -d --build web
 O `.env` é ignorado pelo Git. Nunca versione credenciais reais.
 
 A chave `CARTO_API_KEY` é repassada ao front-end como `VITE_CARTO_API_KEY`. Como o Vite injeta variáveis `VITE_*` no bundle do navegador, essa chave é pública em tempo de execução. Restrinja os domínios permitidos no painel da CARTO e nunca use essa chave para operações sensíveis.
+
 
 ## Banco de dados
 
