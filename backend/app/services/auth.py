@@ -13,6 +13,7 @@ from ..exceptions import (
     AuthenticationError,
     BusinessRuleError,
     ConflictError,
+    InvalidInputError,
 )
 from ..mailer import EmailMessage
 from ..models import NotificationPreference, PasswordResetToken, User, UserInterest
@@ -37,11 +38,16 @@ def _token_hash(token: str) -> str:
 async def add_interests(
     session: AsyncSession, user_id: uuid.UUID, interests: list[str]
 ) -> None:
-    """Associa as categorias reconhecidas; valores desconhecidos são ignorados."""
+    """Associa apenas categorias válidas; nunca descarta interesses sem avisar."""
+    categories = {}
     for value in interests:
         category = await resolve_category(session, value)
-        if category is not None:
-            session.add(UserInterest(user_id=user_id, category_id=category.id))
+        if category is None:
+            raise InvalidInputError(f"Categoria cultural não encontrada: {value}")
+        categories[category.id] = category
+
+    for category_id in categories:
+        session.add(UserInterest(user_id=user_id, category_id=category_id))
 
 
 async def _token_response(session: AsyncSession, user: User) -> TokenResponse:

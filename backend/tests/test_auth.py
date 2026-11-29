@@ -170,6 +170,34 @@ async def test_update_profile_and_preferences(client):
     }
 
 
+async def test_update_profile_rejects_unknown_category_without_erasing_interests(client):
+    headers = bearer(await register(client, interests=["reggae"]))
+
+    response = await client.patch(
+        "/api/me/perfil",
+        json={"interests": ["categoria-inexistente"]},
+        headers=headers,
+    )
+    assert response.status_code == 422
+    assert "Categoria cultural não encontrada" in response.json()["detail"]
+
+    profile = await client.get("/api/auth/me", headers=headers)
+    assert profile.status_code == 200
+    assert profile.json()["interests"] == ["Música/Reggae"]
+
+
+async def test_update_profile_rejects_unknown_category_mixed_with_valid(client):
+    headers = bearer(await register(client, interests=["reggae"]))
+    response = await client.patch(
+        "/api/me/perfil",
+        json={"interests": ["teatro", "categoria-inexistente"]},
+        headers=headers,
+    )
+    assert response.status_code == 422
+    profile = await client.get("/api/auth/me", headers=headers)
+    assert profile.json()["interests"] == ["Música/Reggae"]
+
+
 async def test_change_password_requires_current_password(client):
     headers = bearer(await register(client))
 

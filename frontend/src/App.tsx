@@ -301,30 +301,31 @@ function App() {
     addLocalEvent(input);
   };
 
-  const handleUpdateProfile = (updates: Partial<UserProfile>) => {
-    setProfile((prev) => ({ ...prev, ...updates }));
+  const handleUpdateProfile = async (updates: Partial<UserProfile>): Promise<void> => {
+    const applyProfile = (nextProfile: UserProfile) => {
+      setProfile(nextProfile);
+      if (updates.name?.trim()) {
+        const nextName = updates.name.trim();
+        setEvents((prev) =>
+          prev.map((event) =>
+            event.organizerId === profile.organizerId
+              ? { ...event, organizer: nextName }
+              : event,
+          ),
+        );
+      }
+    };
 
-    if (updates.name?.trim()) {
-      const nextName = updates.name.trim();
-      setEvents((prev) =>
-        prev.map((event) =>
-          event.organizerId === profile.organizerId
-            ? { ...event, organizer: nextName }
-            : event,
-        ),
-      );
-    }
-
-    if (!apiToken) {
-      return;
-    }
-
+    // Notificações continuam usando a atualização otimista já existente.
     if (updates.notificationPreferences) {
-      void apiUpdatePreferences(apiToken, updates.notificationPreferences).catch(
-        () => {
-          // Preferência permanece aplicada localmente.
-        },
-      );
+      setProfile((prev) => ({ ...prev, ...updates }));
+      if (apiToken) {
+        void apiUpdatePreferences(apiToken, updates.notificationPreferences).catch(
+          () => {
+            // Mantém a preferência aplicada localmente (fluxo anterior).
+          },
+        );
+      }
     }
 
     const profilePayload: {
@@ -342,12 +343,13 @@ function App() {
       profilePayload.interests = updates.interests;
     }
 
-    if (Object.keys(profilePayload).length > 0) {
-      void apiUpdateProfile(apiToken, profilePayload)
-        .then((apiProfile) => setProfile(apiProfile))
-        .catch(() => {
-          // Mantém a edição local se a API falhar.
-        });
+    if (Object.keys(profilePayload).length === 0) return;
+
+    if (apiToken) {
+      // Só confirma e atualiza a tela quando a API persistir os dados.
+      applyProfile(await apiUpdateProfile(apiToken, profilePayload));
+    } else {
+      applyProfile({ ...profile, ...updates });
     }
   };
 

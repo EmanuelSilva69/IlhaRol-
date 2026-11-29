@@ -24,7 +24,7 @@ interface ProfilePageProps {
   events: CulturalEvent[];
   notifications: UserNotification[];
   reports: UserReport[];
-  onUpdateProfile: (updates: Partial<UserProfile>) => void;
+  onUpdateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   onMarkAllAlertsRead: () => void;
   onToggleFavorite: (eventId: string) => void;
   onChangePassword: (
@@ -118,6 +118,7 @@ export function ProfilePage({
   });
   const [passwordFeedback, setPasswordFeedback] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const closeToast = useCallback(() => setToast(null), []);
 
   useEffect(() => {
@@ -170,7 +171,7 @@ export function ProfilePage({
     }));
   };
 
-  const handleSaveProfile = (event: FormEvent) => {
+  const handleSaveProfile = async (event: FormEvent) => {
     event.preventDefault();
 
     if (form.name.trim().length < 2) {
@@ -178,13 +179,24 @@ export function ProfilePage({
       return;
     }
 
-    onUpdateProfile({
-      name: form.name.trim(),
-      neighborhood: form.neighborhood,
-      bio: form.bio.trim(),
-      interests: form.interests,
-    });
-    setToast("Perfil atualizado com sucesso (RF01b).");
+    setIsSavingProfile(true);
+    try {
+      await onUpdateProfile({
+        name: form.name.trim(),
+        neighborhood: form.neighborhood,
+        bio: form.bio.trim(),
+        interests: form.interests,
+      });
+      setToast("Perfil atualizado com sucesso (RF01b).");
+    } catch (error) {
+      setToast(
+        error instanceof Error
+          ? `Não foi possível salvar o perfil: ${error.message}`
+          : "Não foi possível salvar o perfil. Tente novamente.",
+      );
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   const handlePreferenceToggle = (
@@ -523,9 +535,10 @@ export function ProfilePage({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="submit"
-                    className="cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white hover:bg-neutral-800"
+                    disabled={isSavingProfile}
+                    className="cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Salvar alterações (RF01b)
+                    {isSavingProfile ? "Salvando..." : "Salvar alterações (RF01b)"}
                   </button>
                   <button
                     type="button"
