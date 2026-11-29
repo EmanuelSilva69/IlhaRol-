@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 1440
     debug: bool = False
 
+    # Tentativas de login malsucedidas por e-mail + IP e, no total, por IP.
+    login_max_attempts: int = 5
+    login_ip_max_attempts: int = 20
+    login_window_seconds: int = 900
 
     # Endereço público do front-end, usado nos links enviados por e-mail.
     frontend_url: str = "http://localhost:5173"

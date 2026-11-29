@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .exceptions import AppError
+from .exceptions import AppError, RateLimitError
 
 logger = logging.getLogger("ilharole.errors")
 
@@ -25,6 +25,7 @@ DEFAULT_MESSAGES = {
     405: "Método não permitido",
     409: "Conflito com o estado atual do recurso",
     422: "Dados inválidos",
+    429: "Muitas requisições",
     500: "Erro interno do servidor",
 }
 
@@ -45,7 +46,10 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 
 async def app_error_handler(request: Request, exc: AppError):
-    return error_response(exc.status_code, exc.detail)
+    headers = (
+        {"Retry-After": str(exc.retry_after)} if isinstance(exc, RateLimitError) else None
+    )
+    return error_response(exc.status_code, exc.detail, headers)
 
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError):

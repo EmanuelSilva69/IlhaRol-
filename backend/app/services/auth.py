@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -14,8 +15,10 @@ from ..exceptions import (
     BusinessRuleError,
     ConflictError,
     InvalidInputError,
+    RateLimitError,
 )
 from ..mailer import EmailMessage
+from ..ratelimit import LoginRateLimiter
 from ..models import NotificationPreference, PasswordResetToken, User, UserInterest
 from ..repositories import users as users_repo
 from ..schemas import (
@@ -86,13 +89,37 @@ async def register(session: AsyncSession, payload: RegisterRequest) -> TokenResp
     return await _token_response(session, user)
 
 
-async def login(session: AsyncSession, email: str, password: str) -> TokenResponse:
+def _wait_message(seconds: int) -> str:
+    if seconds < 60:
+        return f"{seconds} segundo(s)"
+    return f"{math.ceil(seconds / 60)} minuto(s)"
+
+
+async def login(
+    session: AsyncSession,
+    email: str,
+    password: str,
+    *,
+    ip: str,
+    limiter: LoginRateLimiter,
+) -> TokenResponse:
+    """Autentica; depois de muitas falhas do mesmo e-mail e IP, ou do mesmo IP,
+    recusa até a janela passar (inclusive com a senha certa)."""
+    wait = limiter.retry_after(email, ip)
+    if wait > 0:
+        raise RateLimitError(
+            f"Muitas tentativas de login. Tente novamente em {_wait_message(wait)}.",
+            retry_after=wait,
+        )
+
     user = await users_repo.find_active_by_email(session, email)
     if user is None or not user.is_active or not verify_password(
         password, user.password_hash
     ):
+        limiter.register_failure(email, ip)
         raise AuthenticationError("Credenciais inválidas")
 
+    limiter.register_success(email, ip)
     return await _token_response(session, user)
 
 

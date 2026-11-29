@@ -128,6 +128,9 @@ docker compose -f devops/docker-compose.yml up -d --build web
 | `SMTP_USER` / `SMTP_PASSWORD` | vazio | Credenciais do SMTP (dispensadas se `SMTP_USER` for vazio) |
 | `SMTP_FROM` | `SMTP_USER` | Remetente, p. ex. `IlhaRolê <no-reply@dominio>` |
 | `SMTP_SECURITY` | `starttls` | `starttls`, `ssl` ou `none` |
+| `LOGIN_MAX_ATTEMPTS` | `5` | Falhas de login por e-mail + IP antes do 429 |
+| `LOGIN_IP_MAX_ATTEMPTS` | `20` | Falhas de login por IP, somando todos os e-mails |
+| `LOGIN_WINDOW_SECONDS` | `900` | Janela em que as falhas contam (e tempo de bloqueio) |
 | `DB_POOL_SIZE` | `10` | Conexões mantidas no pool da API |
 | `DB_MAX_OVERFLOW` | `20` | Conexões extras permitidas |
 | `DB_POOL_RECYCLE` | `1800` | Reciclagem de conexões (segundos) |

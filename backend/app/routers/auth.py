@@ -7,6 +7,7 @@ from ..config import get_settings
 from ..db import get_session
 from ..mailer import Mailer, get_mailer, send_safely
 from ..models import User
+from ..ratelimit import LoginRateLimiter, get_login_limiter
 from ..schemas import (
     ForgotPasswordRequest,
     ForgotPasswordResponse,
@@ -40,9 +41,14 @@ async def register(
 @router.post("/login", response_model=TokenResponse)
 async def login(
     payload: LoginRequest,
+    request: Request,
     session: AsyncSession = Depends(get_session),
+    limiter: LoginRateLimiter = Depends(get_login_limiter),
 ) -> TokenResponse:
-    return await auth_service.login(session, str(payload.email), payload.password)
+    ip = request.client.host if request.client else "desconhecido"
+    return await auth_service.login(
+        session, str(payload.email), payload.password, ip=ip, limiter=limiter
+    )
 
 
 @router.get("/me", response_model=UserProfileRead)

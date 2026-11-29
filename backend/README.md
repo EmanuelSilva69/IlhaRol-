@@ -28,7 +28,7 @@ acessam o banco diretamente.
 | `GET` | `/health` | pública | Verifica a conexão com o banco |
 | `GET` | `/docs` | pública | Swagger UI |
 | `POST` | `/api/auth/register` | pública | Cria conta e retorna JWT |
-| `POST` | `/api/auth/login` | pública | Autentica e retorna JWT |
+| `POST` | `/api/auth/login` | pública | Autentica e retorna JWT (429 após muitas falhas) |
 | `GET` | `/api/auth/me` | JWT | Perfil do usuário autenticado |
 | `POST` | `/api/auth/logout` | JWT opcional | Revoga todos os tokens do usuário (200 mesmo sem token válido) |
 | `POST` | `/api/auth/forgot-password` | pública | Envia por e-mail o link de recuperação |
@@ -88,6 +88,13 @@ acessam o banco diretamente.
 - Senhas com Argon2 e salt individual.
 - Com `DEBUG=false`, a API não sobe se `JWT_SECRET` for o valor padrão
   (`change-me-in-local-env`); gere um segredo próprio (`openssl rand -hex 32`).
+- Limite de tentativas: 5 falhas de login do mesmo e-mail e IP em 15 minutos, ou
+  20 falhas do mesmo IP, bloqueiam novas tentativas com 429, `Retry-After` e
+  `detail` em português, mesmo com a senha certa. Só falhas contam; o login
+  correto zera a contagem do par e-mail + IP. O estado fica em memória, por
+  processo (`LOGIN_MAX_ATTEMPTS`, `LOGIN_IP_MAX_ATTEMPTS`, `LOGIN_WINDOW_SECONDS`).
+  Atrás de proxy, a API usa `X-Forwarded-For` só das origens de
+  `FORWARDED_ALLOW_IPS`.
 - JWT HS256 assinado com `JWT_SECRET`; expiração em `JWT_EXPIRE_MINUTES`.
 - Envie `Authorization: Bearer <token>` nas rotas protegidas.
 - Cada usuário tem um `token_version`, enviado no JWT (`ver`). Logout, troca de
@@ -96,6 +103,7 @@ acessam o banco diretamente.
   novo, inclusive no dispositivo que trocou a senha. Tokens antigos sem `ver`
   valem como versão 0, então não caem no deploy, só na primeira revogação.
 - `GET /api/eventos` aceita token opcional para preencher `is_favorite`.
+
 ## Recuperação de senha
 
 `POST /api/auth/forgot-password` sempre responde com a mesma mensagem, exista ou
@@ -165,6 +173,7 @@ docker compose -f devops/docker-compose.yml run --rm \
 
 O usuário de `TEST_DATABASE_URL` precisa poder criar bancos e extensões (o
 `POSTGRES_USER` do compose pode).
+
 
 ## Teste de carga
 

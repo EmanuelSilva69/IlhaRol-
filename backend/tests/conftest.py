@@ -132,16 +132,25 @@ async def session_factory(database_url) -> AsyncIterator[async_sessionmaker[Asyn
 async def client(session_factory) -> AsyncIterator[AsyncClient]:
     from app.db import get_session
     from app.main import app
+    from app.ratelimit import LoginRateLimiter, get_login_limiter
 
     async def override_get_session() -> AsyncIterator[AsyncSession]:
         async with session_factory() as session:
             yield session
 
+    # Cada teste começa sem falhas de login registradas.
+    limiter = LoginRateLimiter(
+        max_attempts=5, ip_max_attempts=20, window_seconds=900
+    )
+
     app.dependency_overrides[get_session] = override_get_session
+    app.dependency_overrides[get_login_limiter] = lambda: limiter
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
+
+
 class FakeMailer:
     """Guarda as mensagens em vez de enviá-las."""
 

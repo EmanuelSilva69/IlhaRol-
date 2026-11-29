@@ -35,3 +35,11 @@ class ConflictError(AppError):
 
 class InvalidInputError(AppError):
     status_code = 422
+
+
+class RateLimitError(AppError):
+    status_code = 429
+
+    def __init__(self, detail: str, retry_after: int) -> None:
+        super().__init__(detail)
+        self.retry_after = retry_after
