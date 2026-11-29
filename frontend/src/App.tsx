@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
+import Toast from "./components/Toast";
 import { INITIAL_EVENTS, INITIAL_NOTIFICATIONS } from "./data/mockEvents";
 import {
   INITIAL_USER_PROFILE,
@@ -109,6 +110,18 @@ function App() {
   );
   const [reports, setReports] = useState<UserReport[]>(INITIAL_USER_REPORTS);
   const [isAuthenticated, setIsAuthenticated] = useState(Boolean(apiToken));
+  const [globalToast, setGlobalToast] = useState<{
+    message: string;
+    variant?: "default" | "error";
+  } | null>(null);
+  const closeGlobalToast = useCallback(() => setGlobalToast(null), []);
+
+  const showApiError = useCallback((error: unknown, fallback: string) => {
+    setGlobalToast({
+      message: isApiError(error) ? error.message : fallback,
+      variant: "error",
+    });
+  }, []);
 
   useEffect(() => {
     try {
@@ -186,7 +199,12 @@ function App() {
 
   const handleToggleFavorite = (targetEventId: string) => {
     const target = events.find((event) => event.id === targetEventId);
-    const nextFavorite = !target?.isFavorite;
+    if (!target) {
+      return;
+    }
+
+    const previousFavorite = target.isFavorite;
+    const nextFavorite = !previousFavorite;
 
     setEvents((prev) =>
       prev.map((event) =>
@@ -198,8 +216,18 @@ function App() {
 
     if (apiToken) {
       const action = nextFavorite ? apiFavoriteEvent : apiUnfavoriteEvent;
-      void action(apiToken, targetEventId).catch(() => {
-        // Mantém o estado otimista local se a API falhar.
+      void action(apiToken, targetEventId).catch((error) => {
+        setEvents((prev) =>
+          prev.map((event) =>
+            event.id === targetEventId
+              ? { ...event, isFavorite: previousFavorite }
+              : event,
+          ),
+        );
+        showApiError(
+          error,
+          "Não foi possível atualizar sua agenda. Tente novamente.",
+        );
       });
     }
   };
@@ -214,11 +242,17 @@ function App() {
     );
   };
 
-  const handleAddReview = (
+  const handleAddReview = async (
     targetEventId: string,
     rating: 1 | 2 | 3 | 4 | 5,
     comment: string,
-  ) => {
+  ): Promise<void> => {
+    if (apiToken) {
+      const review = await apiAddReview(apiToken, targetEventId, rating, comment);
+      appendReview(targetEventId, review);
+      return;
+    }
+
     const localReview: EventReview = {
       id: `rev-${Date.now()}`,
       author: `${profile.name} (Você)`,
@@ -231,17 +265,17 @@ function App() {
       }).format(new Date()),
     };
 
-    if (apiToken) {
-      void apiAddReview(apiToken, targetEventId, rating, comment)
-        .then((review) => appendReview(targetEventId, review))
-        .catch(() => appendReview(targetEventId, localReview));
-      return;
-    }
-
     appendReview(targetEventId, localReview);
   };
 
   const handleCancelEvent = (targetEventId: string) => {
+    const target = events.find((event) => event.id === targetEventId);
+    if (!target) {
+      return;
+    }
+
+    const previousStatus = target.status;
+
     setEvents((prev) =>
       prev.map((event) =>
         event.id === targetEventId
@@ -251,8 +285,18 @@ function App() {
     );
 
     if (apiToken) {
-      void apiCancelEvent(apiToken, targetEventId).catch(() => {
-        // Mantém o estado local; a área do organizador continua funcional.
+      void apiCancelEvent(apiToken, targetEventId).catch((error) => {
+        setEvents((prev) =>
+          prev.map((event) =>
+            event.id === targetEventId
+              ? { ...event, status: previousStatus }
+              : event,
+          ),
+        );
+        showApiError(
+          error,
+          "Não foi possível cancelar o evento agora. Tente novamente.",
+        );
       });
     }
   };
@@ -316,13 +360,20 @@ function App() {
       }
     };
 
-    // Notificações continuam usando a atualização otimista já existente.
     if (updates.notificationPreferences) {
+      const previousPreferences = profile.notificationPreferences;
       setProfile((prev) => ({ ...prev, ...updates }));
       if (apiToken) {
         void apiUpdatePreferences(apiToken, updates.notificationPreferences).catch(
-          () => {
-            // Mantém a preferência aplicada localmente (fluxo anterior).
+          (error) => {
+            setProfile((prev) => ({
+              ...prev,
+              notificationPreferences: previousPreferences,
+            }));
+            showApiError(
+              error,
+              "Não foi possível salvar suas preferências de notificação.",
+            );
           },
         );
       }
@@ -353,9 +404,22 @@ function App() {
     }
   };
 
-  const handleAddReport = (
+  const handleAddReport = async (
     input: Omit<UserReport, "id" | "createdAt" | "status">,
-  ) => {
+  ): Promise<void> => {
+    if (apiToken) {
+      const report = await apiCreateReport(apiToken, {
+        eventId: input.eventId,
+        eventTitle: input.eventTitle,
+        targetType: input.targetType,
+        reviewId: input.reviewId,
+        reason: input.reason,
+        description: input.description,
+      });
+      setReports((prev) => [report, ...prev]);
+      return;
+    }
+
     const localReport: UserReport = {
       ...input,
       id: `report-${Date.now()}`,
@@ -365,20 +429,6 @@ function App() {
       }).format(new Date()),
       status: "EM_ANALISE",
     };
-
-    if (apiToken) {
-      void apiCreateReport(apiToken, {
-        eventId: input.eventId,
-        eventTitle: input.eventTitle,
-        targetType: input.targetType,
-        reviewId: input.reviewId,
-        reason: input.reason,
-        description: input.description,
-      })
-        .then((report) => setReports((prev) => [report, ...prev]))
-        .catch(() => setReports((prev) => [localReport, ...prev]));
-      return;
-    }
 
     setReports((prev) => [localReport, ...prev]);
   };
@@ -411,13 +461,18 @@ function App() {
   };
 
   const handleMarkAllAlertsRead = () => {
+    const previousNotifications = notifications;
     setNotifications((prev) =>
       prev.map((notification) => ({ ...notification, read: true })),
     );
 
     if (apiToken) {
-      void apiMarkNotificationsRead(apiToken).catch(() => {
-        // Mantém o estado local.
+      void apiMarkNotificationsRead(apiToken).catch((error) => {
+        setNotifications(previousNotifications);
+        showApiError(
+          error,
+          "Não foi possível marcar as notificações como lidas.",
+        );
       });
     }
   };
@@ -490,7 +545,13 @@ function App() {
     case "feed":
     default:
       page = (
-        <FeedPage events={events} onToggleFavorite={handleToggleFavorite} />
+        <FeedPage
+          events={events}
+          eventsStatus={eventsStatus}
+          apiToken={apiToken}
+          onRetryEvents={() => void reloadEvents()}
+          onToggleFavorite={handleToggleFavorite}
+        />
       );
       break;
   }
@@ -514,6 +575,14 @@ function App() {
       </div>
 
       <Footer />
+
+      {globalToast && (
+        <Toast
+          message={globalToast.message}
+          variant={globalToast.variant}
+          onClose={closeGlobalToast}
+        />
+      )}
     </main>
   );
 }

@@ -5,13 +5,19 @@ interface ToastProps {
   /** Precisa ser estável (useCallback) para o timer não reiniciar a cada render. */
   onClose: () => void;
   duration?: number;
+  variant?: "default" | "error";
 }
 
 /**
- * Aviso flutuante de confirmação: entra deslizando do rodapé, permanece
+ * Aviso flutuante de confirmação ou erro: entra deslizando do rodapé, permanece
  * alguns segundos e sai com fade. Anunciado por leitores de tela.
  */
-export function Toast({ message, onClose, duration = 3200 }: ToastProps) {
+export function Toast({
+  message,
+  onClose,
+  duration = 3200,
+  variant = "default",
+}: ToastProps) {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
@@ -26,13 +32,15 @@ export function Toast({ message, onClose, duration = 3200 }: ToastProps) {
     };
   }, [message, duration, onClose]);
 
+  const isError = variant === "error";
+
   return (
     <div
-      role="status"
-      aria-live="polite"
-      className={`fixed bottom-4 left-4 right-4 z-50 border-2 border-black bg-black px-4 py-3 text-xs font-black uppercase tracking-wide text-white shadow-[4px_4px_0_0_rgba(0,0,0,0.25)] sm:left-auto sm:right-5 sm:max-w-sm ${
-        leaving ? "toast-leave" : "toast-enter"
-      }`}
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
+      className={`fixed bottom-4 left-4 right-4 z-50 border-2 border-black px-4 py-3 text-xs font-black uppercase tracking-wide text-white shadow-[4px_4px_0_0_rgba(0,0,0,0.25)] sm:left-auto sm:right-5 sm:max-w-sm ${
+        isError ? "bg-[#b91c1c]" : "bg-black"
+      } ${leaving ? "toast-leave" : "toast-enter"}`}
     >
       {message}
     </div>

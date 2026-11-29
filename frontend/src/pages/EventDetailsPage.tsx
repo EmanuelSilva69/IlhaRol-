@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import EventMap from "../components/EventMap";
 import RfBadge from "../components/RfBadge";
+import { isApiError } from "../lib/api";
 import { categoryLabel } from "../lib/markers";
 import type { CulturalEvent } from "../types/event";
 
@@ -12,7 +13,7 @@ interface EventDetailsPageProps {
     eventId: string,
     rating: 1 | 2 | 3 | 4 | 5,
     comment: string,
-  ) => void;
+  ) => Promise<void> | void;
   onReport: (input: {
     eventId: string;
     eventTitle: string;
@@ -20,7 +21,7 @@ interface EventDetailsPageProps {
     reviewId?: string;
     reason: string;
     description: string;
-  }) => void;
+  }) => Promise<void> | void;
 }
 
 export function EventDetailsPage({
@@ -33,6 +34,8 @@ export function EventDetailsPage({
   const [rating, setRating] = useState<1 | 2 | 3 | 4 | 5>(5);
   const [comment, setComment] = useState("");
   const [reviewFeedback, setReviewFeedback] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState("INFORMACAO_FALSA");
@@ -40,6 +43,8 @@ export function EventDetailsPage({
   const [reportReviewId, setReportReviewId] = useState("");
   const [reportDescription, setReportDescription] = useState("");
   const [reportSubmitted, setReportSubmitted] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [simulateNotFound, setSimulateNotFound] = useState(false);
   const [ratingFlash, setRatingFlash] = useState(0);
 
@@ -110,38 +115,70 @@ export function EventDetailsPage({
     );
   };
 
-  const handleReviewSubmit = (e: FormEvent) => {
+  const handleReviewSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (event.status !== "REALIZADO") {
+    if (event.status !== "REALIZADO" || isSubmittingReview) {
       return;
     }
     if (!comment.trim()) {
+      setReviewError(true);
       setReviewFeedback("Informe um comentário textual para registrar sua avaliação.");
       return;
     }
-    onAddReview(event.id, rating, comment.trim());
-    setComment("");
-    setReviewFeedback(
-      "Avaliação registrada com sucesso! (RF06 — limite de 1 avaliação por usuário/evento respeitado).",
-    );
+
+    setIsSubmittingReview(true);
+    setReviewError(false);
+    setReviewFeedback(null);
+    try {
+      await onAddReview(event.id, rating, comment.trim());
+      setComment("");
+      setReviewFeedback(
+        "Avaliação registrada com sucesso! (RF06 — limite de 1 avaliação por usuário/evento respeitado).",
+      );
+    } catch (error) {
+      setReviewError(true);
+      setReviewFeedback(
+        isApiError(error)
+          ? error.message
+          : "Não foi possível registrar sua avaliação. Tente novamente.",
+      );
+    } finally {
+      setIsSubmittingReview(false);
+    }
   };
 
-  const handleReportSubmit = (e: FormEvent) => {
+  const handleReportSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    onReport({
-      eventId: event.id,
-      eventTitle: event.title,
-      targetType: reportTarget as "EVENTO" | "AVALIACAO",
-      reviewId:
-        reportTarget === "AVALIACAO"
-          ? reportReviewId || event.reviews[0]?.id
-          : undefined,
-      reason: reportReason,
-      description: reportDescription.trim(),
-    });
-    setReportSubmitted(true);
-    setReportDescription("");
-    setReportReviewId("");
+    if (isSubmittingReport) {
+      return;
+    }
+
+    setIsSubmittingReport(true);
+    setReportError(null);
+    try {
+      await onReport({
+        eventId: event.id,
+        eventTitle: event.title,
+        targetType: reportTarget as "EVENTO" | "AVALIACAO",
+        reviewId:
+          reportTarget === "AVALIACAO"
+            ? reportReviewId || event.reviews[0]?.id
+            : undefined,
+        reason: reportReason,
+        description: reportDescription.trim(),
+      });
+      setReportSubmitted(true);
+      setReportDescription("");
+      setReportReviewId("");
+    } catch (error) {
+      setReportError(
+        isApiError(error)
+          ? error.message
+          : "Não foi possível enviar a denúncia. Tente novamente.",
+      );
+    } finally {
+      setIsSubmittingReport(false);
+    }
   };
 
   return (
@@ -449,11 +486,21 @@ export function EventDetailsPage({
                 />
               </div>
 
+              {reportError && (
+                <p
+                  role="alert"
+                  className="border border-black bg-red-100 p-2 text-xs font-bold text-red-950"
+                >
+                  {reportError}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white"
+                disabled={isSubmittingReport}
+                className="cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Enviar Denúncia
+                {isSubmittingReport ? "Enviando..." : "Enviar Denúncia"}
               </button>
             </form>
           )}
@@ -572,15 +619,22 @@ export function EventDetailsPage({
 
             <button
               type="submit"
-              className="cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white"
+              disabled={isSubmittingReview}
+              className="cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Publicar Avaliação (RF06)
+              {isSubmittingReview
+                ? "Publicando..."
+                : "Publicar Avaliação (RF06)"}
             </button>
 
             {reviewFeedback && (
               <p
-                role="status"
-                className="anim-rise border border-black bg-emerald-100 p-2 text-xs font-bold text-black"
+                role={reviewError ? "alert" : "status"}
+                className={`anim-rise border border-black p-2 text-xs font-bold ${
+                  reviewError
+                    ? "bg-red-100 text-red-950"
+                    : "bg-emerald-100 text-black"
+                }`}
               >
                 {reviewFeedback}
               </p>
