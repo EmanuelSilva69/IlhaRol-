@@ -30,6 +30,7 @@ acessam o banco diretamente.
 | `POST` | `/api/auth/register` | pública | Cria conta e retorna JWT |
 | `POST` | `/api/auth/login` | pública | Autentica e retorna JWT |
 | `GET` | `/api/auth/me` | JWT | Perfil do usuário autenticado |
+| `POST` | `/api/auth/logout` | JWT opcional | Revoga todos os tokens do usuário (200 mesmo sem token válido) |
 | `POST` | `/api/auth/forgot-password` | pública | Envia por e-mail o link de recuperação |
 | `POST` | `/api/auth/reset-password` | pública | Redefine a senha com token |
 | `DELETE` | `/api/auth/account` | JWT | Desativa a própria conta |
@@ -87,6 +88,11 @@ acessam o banco diretamente.
 - Senhas com Argon2 e salt individual.
 - JWT HS256 assinado com `JWT_SECRET`; expiração em `JWT_EXPIRE_MINUTES`.
 - Envie `Authorization: Bearer <token>` nas rotas protegidas.
+- Cada usuário tem um `token_version`, enviado no JWT (`ver`). Logout, troca de
+  senha e redefinição de senha o incrementam, e os tokens emitidos antes passam
+  a retornar 401 ("Sessão encerrada. Entre novamente"). É preciso entrar de
+  novo, inclusive no dispositivo que trocou a senha. Tokens antigos sem `ver`
+  valem como versão 0, então não caem no deploy, só na primeira revogação.
 - `GET /api/eventos` aceita token opcional para preencher `is_favorite`.
 ## Recuperação de senha
 

@@ -42,3 +42,9 @@ async def test_invalid_token_is_rejected_by_user_dependency():
         await _user_from_token("token-invalido", FakeSession())
 
     assert error.value.status_code == 401
+
+
+def test_access_token_carries_token_version():
+    token = create_access_token(uuid.uuid4(), token_version=3)
+
+    assert decode_access_token(token)["ver"] == 3

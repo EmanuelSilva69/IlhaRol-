@@ -52,7 +52,7 @@ async def add_interests(
 
 async def _token_response(session: AsyncSession, user: User) -> TokenResponse:
     return TokenResponse(
-        access_token=create_access_token(user.id),
+        access_token=create_access_token(user.id, user.token_version),
         user=await serialize_profile(session, user),
     )
 
@@ -176,9 +176,15 @@ async def reset_password(session: AsyncSession, payload: ResetPasswordRequest) -
 
     user.password_hash = hash_password(payload.new_password)
     reset_token.used_at = now
+    await users_repo.revoke_sessions(session, user.id)
     await session.commit()
 
 
+async def logout(session: AsyncSession, user: User | None) -> None:
+    """Encerra todas as sessões do usuário; sem sessão válida, não faz nada."""
+    if user is None:
+        return
+    await users_repo.revoke_sessions(session, user.id)
     await session.commit()
 
 

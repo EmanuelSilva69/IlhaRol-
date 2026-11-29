@@ -17,7 +17,7 @@ from ..schemas import (
     TokenResponse,
     UserProfileRead,
 )
-from ..security import get_current_user
+from ..security import get_current_user, get_current_user_optional
 from ..services import auth as auth_service
 from ..services import profile as profile_service
 
@@ -54,10 +54,12 @@ async def me(
 
 
 @router.post("/logout", response_model=MessageResponse)
-async def logout() -> MessageResponse:
-    return MessageResponse(
-        message="Sessão encerrada no cliente. Tokens JWT são stateless."
-    )
+async def logout(
+    user: User | None = Depends(get_current_user_optional),
+    session: AsyncSession = Depends(get_session),
+) -> MessageResponse:
+    await auth_service.logout(session, user)
+    return MessageResponse(message="Sessão encerrada")
 
 
 @router.post("/forgot-password", response_model=ForgotPasswordResponse)

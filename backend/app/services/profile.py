@@ -60,6 +60,7 @@ async def change_password(
         raise BusinessRuleError("Senha atual incorreta")
 
     user.password_hash = hash_password(new_password)
+    await users_repo.revoke_sessions(session, user.id)
     await session.commit()
 
 

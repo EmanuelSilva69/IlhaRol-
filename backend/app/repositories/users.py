@@ -129,3 +129,12 @@ async def invalidate_reset_tokens(
         .values(used_at=now)
     )
 
+
+async def revoke_sessions(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Incrementa a versão no banco, sem ler o valor antes, para não perder
+    revogações simultâneas."""
+    await session.execute(
+        update(User)
+        .where(User.id == user_id)
+        .values(token_version=User.token_version + 1)
+    )
