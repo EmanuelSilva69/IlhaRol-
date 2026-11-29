@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import uuid
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..exceptions import BusinessRuleError, NotFoundError
+from ..exceptions import BusinessRuleError, ConflictError, NotFoundError
 from ..models import Report, User
 from ..repositories import events as events_repo
+from ..repositories import reports as reports_repo
 from ..schemas import ReportCreate, ReportRead
 from ..serializers import serialize_report
+
+ALREADY_REPORTED = (
+    "Você já denunciou este conteúdo e a denúncia ainda está em análise"
+)
 
 
 def _parse_uuid(value: str, field: str) -> uuid.UUID:
@@ -39,6 +45,11 @@ async def create_report(
             raise NotFoundError("Avaliação não encontrada")
         event_id = review.event_id
 
+    if await reports_repo.find_open_report(
+        session, reporter_id=user.id, event_id=event_id, review_id=review_id
+    ):
+        raise ConflictError(ALREADY_REPORTED)
+
     report = Report(
         reporter_id=user.id,
         target_type=payload.target_type,
@@ -49,7 +60,12 @@ async def create_report(
         status="EM_ANALISE",
     )
     session.add(report)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ConflictError(ALREADY_REPORTED) from exc
     await session.refresh(report)
 
     return await serialize_report(session, report)
+

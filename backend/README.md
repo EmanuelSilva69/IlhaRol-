@@ -54,7 +54,7 @@ acessam o banco diretamente.
 | `GET` | `/api/me/notificacoes` | JWT | Notificações do usuário |
 | `POST` | `/api/me/notificacoes/lidas` | JWT | Marca notificações como lidas |
 | `GET` | `/api/me/denuncias` | JWT | Denúncias do usuário |
-| `POST` | `/api/denuncias` | JWT | Denuncia evento ou avaliação |
+| `POST` | `/api/denuncias` | JWT | Denuncia evento ou avaliação (uma em análise por alvo) |
 
 ## Regras do feed e dos eventos
 
