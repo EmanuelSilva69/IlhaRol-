@@ -305,6 +305,111 @@ async def test_create_event_notifies_interested_users(client, producer):
     assert own == []
 
 
+async def _notification_types(client, headers) -> list[str]:
+    resp = await client.get("/api/me/notificacoes", headers=headers)
+    assert resp.status_code == 200, resp.text
+    return [n["type"] for n in resp.json()]
+
+
+async def test_create_event_notifies_residents_of_the_neighborhood_without_interest(
+    client, producer
+):
+    # O evento é de reggae no Centro Histórico (padrão de event_payload).
+    resident = bearer(
+        await register(
+            client,
+            "moradora@ilharole.com",
+            neighborhood="Centro Histórico",
+            interests=["teatro"],
+        )
+    )
+    resident_no_interests = bearer(
+        await register(client, "sem-interesse@ilharole.com", neighborhood="Centro Histórico")
+    )
+    other_neighborhood = bearer(
+        await register(
+            client, "calhau@ilharole.com", neighborhood="Calhau", interests=["teatro"]
+        )
+    )
+    no_neighborhood = bearer(await register(client, "sem-bairro@ilharole.com"))
+
+    await create_event(client, producer, title="Reggae no Centro")
+
+    assert await _notification_types(client, resident) == ["NOVO_EVENTO_COMPATIVEL"]
+    assert await _notification_types(client, resident_no_interests) == [
+        "NOVO_EVENTO_COMPATIVEL"
+    ]
+    assert await _notification_types(client, other_neighborhood) == []
+    assert await _notification_types(client, no_neighborhood) == []
+
+
+async def test_organizer_is_not_notified_about_own_event_even_when_resident_and_interested(
+    client,
+):
+    organizer = bearer(
+        await register(
+            client,
+            "organizador@ilharole.com",
+            "Organizador",
+            "producer",
+            neighborhood="Centro Histórico",
+            interests=["reggae"],
+        )
+    )
+    neighbor = bearer(
+        await register(client, "vizinho@ilharole.com", neighborhood="Centro Histórico")
+    )
+
+    await create_event(client, organizer)
+
+    assert await _notification_types(client, organizer) == []
+    assert await _notification_types(client, neighbor) == ["NOVO_EVENTO_COMPATIVEL"]
+
+
+async def test_resident_interested_in_the_category_gets_a_single_notification(
+    client, producer
+):
+    both = bearer(
+        await register(
+            client,
+            "ambos@ilharole.com",
+            neighborhood="Centro Histórico",
+            interests=["reggae"],
+        )
+    )
+
+    await create_event(client, producer)
+
+    assert await _notification_types(client, both) == ["NOVO_EVENTO_COMPATIVEL"]
+
+
+async def test_resident_who_turned_off_new_event_alerts_is_not_notified(client, producer):
+    resident = bearer(
+        await register(client, "quieta@ilharole.com", neighborhood="Centro Histórico")
+    )
+    await client.put("/api/me/preferencias", json={"new_events": False}, headers=resident)
+
+    await create_event(client, producer)
+
+    assert await _notification_types(client, resident) == []
+
+
+async def test_deactivated_resident_is_not_notified(client, producer, session_factory):
+    from sqlalchemy import select
+
+    from app.models import Notification
+
+    resident = bearer(
+        await register(client, "saiu@ilharole.com", neighborhood="Centro Histórico")
+    )
+    await client.delete("/api/auth/account", headers=resident)
+
+    await create_event(client, producer)
+
+    async with session_factory() as session:
+        assert (await session.scalars(select(Notification))).all() == []
+
+
 # Edição
 
 
@@ -469,3 +574,4 @@ async def test_my_events_requires_authentication(client):
     resp = await client.get("/api/me/eventos")
 
     assert resp.status_code == 401
+
