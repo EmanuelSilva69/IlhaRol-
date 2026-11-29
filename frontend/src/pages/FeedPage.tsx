@@ -1,15 +1,22 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import EventMap from "../components/EventMap";
 import RfBadge from "../components/RfBadge";
 import { SAO_LUIS_NEIGHBORHOODS } from "../data/mockEvents";
+import { listEvents as apiListEvents } from "../lib/api";
 import { normalizeCategory } from "../lib/map";
 import { categoryLabel } from "../lib/markers";
 import type { CulturalEvent, MapTheme } from "../types/event";
+import type { EventsStatus } from "./OrganizerPage";
 
 interface FeedPageProps {
   events: CulturalEvent[];
+  eventsStatus?: EventsStatus;
+  apiToken?: string | null;
+  onRetryEvents?: () => void;
   onToggleFavorite: (eventId: string) => void;
 }
+
+const PAGE_SIZE = 20;
 
 const THEMES: Array<{ value: MapTheme; label: string }> = [
   { value: "light", label: "Claro" },
@@ -17,18 +24,139 @@ const THEMES: Array<{ value: MapTheme; label: string }> = [
   { value: "thematic", label: "Temático" },
 ];
 
-export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
+export function isCurrentWeekend(isoDate: string, now = new Date()): boolean {
+  const day = now.getDay();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysUntilSaturday = day === 0 ? -1 : 6 - day;
+  const saturday = new Date(start);
+  saturday.setDate(start.getDate() + daysUntilSaturday);
+  const sunday = new Date(saturday);
+  sunday.setDate(saturday.getDate() + 1);
+  const format = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return isoDate === format(saturday) || isoDate === format(sunday);
+}
+
+export function FeedPage({
+  events,
+  eventsStatus,
+  apiToken,
+  onRetryEvents,
+  onToggleFavorite,
+}: FeedPageProps) {
   const [theme, setTheme] = useState<MapTheme>("light");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedNeighborhood, setSelectedNeighborhood] = useState("TODOS");
   const [selectedCategory, setSelectedCategory] = useState("TODAS");
   const [selectedPeriod, setSelectedPeriod] = useState("TODOS");
   const [simulateEmptyState, setSimulateEmptyState] = useState(false);
   const [pulsingId, setPulsingId] = useState<string | null>(null);
 
-  const filteredEvents = simulateEmptyState
-    ? []
-    : events.filter((event) => {
+  const [apiEvents, setApiEvents] = useState<CulturalEvent[] | null>(null);
+  const [apiLoading, setApiLoading] = useState(false);
+  const [apiLoadingMore, setApiLoadingMore] = useState(false);
+  const [apiFilterError, setApiFilterError] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const useServerFeed = eventsStatus === "ready";
+
+  useEffect(() => {
+    if (!useServerFeed || simulateEmptyState) {
+      setApiEvents(null);
+      setApiFilterError(false);
+      setHasMore(false);
+      return;
+    }
+
+    let cancelled = false;
+    setApiLoading(true);
+    setApiFilterError(false);
+
+    void apiListEvents({
+      q: debouncedQuery.trim() || undefined,
+      bairro: selectedNeighborhood !== "TODOS" ? selectedNeighborhood : undefined,
+      categoria: selectedCategory !== "TODAS" ? selectedCategory : undefined,
+      periodo: selectedPeriod !== "TODOS" ? selectedPeriod : undefined,
+      limit: PAGE_SIZE,
+      offset: 0,
+      token: apiToken,
+    })
+      .then((result) => {
+        if (cancelled) return;
+        setApiEvents(result);
+        setHasMore(result.length === PAGE_SIZE);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setApiFilterError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setApiLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    useServerFeed,
+    simulateEmptyState,
+    debouncedQuery,
+    selectedNeighborhood,
+    selectedCategory,
+    selectedPeriod,
+    apiToken,
+  ]);
+
+  const handleLoadMore = () => {
+    if (!useServerFeed || apiLoadingMore || !hasMore || !apiEvents) {
+      return;
+    }
+
+    setApiLoadingMore(true);
+    setApiFilterError(false);
+
+    void apiListEvents({
+      q: debouncedQuery.trim() || undefined,
+      bairro: selectedNeighborhood !== "TODOS" ? selectedNeighborhood : undefined,
+      categoria: selectedCategory !== "TODAS" ? selectedCategory : undefined,
+      periodo: selectedPeriod !== "TODOS" ? selectedPeriod : undefined,
+      limit: PAGE_SIZE,
+      offset: apiEvents.length,
+      token: apiToken,
+    })
+      .then((nextBatch) => {
+        setApiEvents((prev) => {
+          const existing = prev ?? [];
+          const existingIds = new Set(existing.map((e) => e.id));
+          const uniqueNext = nextBatch.filter((e) => !existingIds.has(e.id));
+          return [...existing, ...uniqueNext];
+        });
+        setHasMore(nextBatch.length === PAGE_SIZE);
+      })
+      .catch(() => {
+        setApiFilterError(true);
+      })
+      .finally(() => {
+        setApiLoadingMore(false);
+      });
+  };
+
+  const eventsById = useMemo(
+    () => new Map(events.map((event) => [event.id, event])),
+    [events],
+  );
+
+  const clientFilteredEvents = useMemo(
+    () =>
+      events.filter((event) => {
         const matchesQuery =
           !searchQuery.trim() ||
           event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -44,11 +172,7 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
 
         const matchesPeriod =
           selectedPeriod === "TODOS" ||
-          (selectedPeriod === "FIM_DE_SEMANA" &&
-            (event.date === "2026-11-21" ||
-              event.date === "2026-11-22" ||
-              event.date === "2026-11-28" ||
-              event.date === "2026-11-29")) ||
+          (selectedPeriod === "FIM_DE_SEMANA" && isCurrentWeekend(event.date)) ||
           (selectedPeriod === "PASSADOS" && event.status === "REALIZADO");
 
         return (
@@ -57,7 +181,40 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
           matchesCategory &&
           matchesPeriod
         );
+      }),
+    [
+      events,
+      searchQuery,
+      selectedNeighborhood,
+      selectedCategory,
+      selectedPeriod,
+    ],
+  );
+
+  const filteredEvents = useMemo(() => {
+    if (simulateEmptyState) {
+      return [];
+    }
+    if (useServerFeed && apiEvents && !apiFilterError) {
+      return apiEvents.map((event) => {
+        const synced = eventsById.get(event.id);
+        return synced
+          ? { ...event, isFavorite: synced.isFavorite, status: synced.status }
+          : event;
       });
+    }
+    return clientFilteredEvents;
+  }, [
+    simulateEmptyState,
+    useServerFeed,
+    apiEvents,
+    apiFilterError,
+    eventsById,
+    clientFilteredEvents,
+  ]);
+
+  const isLoadingFeed =
+    eventsStatus === "loading" || (useServerFeed && apiLoading && !apiEvents);
 
   const handleResetFilters = () => {
     setSearchQuery("");
@@ -77,6 +234,42 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
         userStories={["US02", "US03", "US04"]}
         description="Apresenta o feed unificado de eventos de São Luís com busca textual por palavra-chave e filtros combinados por bairro, categoria (Bumba Meu Boi, Música/Reggae, Teatro, Gastronomia, Museus, Tambor de Crioula, Samba/Pagode, Orla/Praia, Feirinhas/Artesanato e Cinema/Audiovisual) e período, sincronizados com o mapa interativo Leaflet e botão rápido de 'Tenho interesse' (Fluxo 1 e Fluxo 3)."
       />
+
+      {eventsStatus === "error" && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 border-2 border-black bg-amber-100 p-4 text-xs"
+        >
+          <div>
+            <p className="font-black uppercase text-black">
+              Modo offline / demonstração
+            </p>
+            <p className="mt-0.5 text-neutral-800">
+              Não foi possível conectar à API. Exibindo eventos locais de
+              exemplo enquanto a conexão não é restabelecida.
+            </p>
+          </div>
+          {onRetryEvents && (
+            <button
+              type="button"
+              onClick={onRetryEvents}
+              className="cursor-pointer border-2 border-black bg-white px-3 py-1.5 text-xs font-black uppercase text-black hover:bg-neutral-100"
+            >
+              Tentar novamente
+            </button>
+          )}
+        </div>
+      )}
+
+      {apiFilterError && (
+        <div
+          role="alert"
+          className="border-2 border-black bg-red-100 p-3 text-xs font-bold text-red-950"
+        >
+          Não foi possível consultar os filtros na API agora. Exibindo os
+          resultados locais disponíveis.
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
         <aside
@@ -259,7 +452,26 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
               </span>
             </div>
 
-            {filteredEvents.length === 0 ? (
+            {isLoadingFeed ? (
+              <div
+                aria-busy="true"
+                aria-label="Carregando eventos"
+                className="mt-4 grid gap-4 sm:grid-cols-2"
+              >
+                {[0, 1, 2, 3].map((slot) => (
+                  <div
+                    key={slot}
+                    className="animate-pulse border-2 border-black bg-neutral-100 p-4"
+                  >
+                    <div className="h-4 w-1/2 bg-neutral-300" />
+                    <div className="mt-3 h-5 w-3/4 bg-neutral-300" />
+                    <div className="mt-2 h-3 w-full bg-neutral-200" />
+                    <div className="mt-1 h-3 w-5/6 bg-neutral-200" />
+                    <div className="mt-4 h-8 w-full bg-neutral-300" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredEvents.length === 0 ? (
               <div
                 role="status"
                 className="anim-rise my-6 border-2 border-dashed border-black bg-neutral-50 p-8 text-center"
@@ -366,6 +578,19 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
                     </div>
                   </article>
                 ))}
+              </div>
+            )}
+
+            {useServerFeed && !simulateEmptyState && hasMore && !isLoadingFeed && (
+              <div className="mt-5 text-center">
+                <button
+                  type="button"
+                  onClick={handleLoadMore}
+                  disabled={apiLoadingMore}
+                  className="cursor-pointer border-2 border-black bg-white px-5 py-2 text-xs font-black uppercase text-black hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {apiLoadingMore ? "Carregando..." : "Carregar mais eventos"}
+                </button>
               </div>
             )}
           </div>
