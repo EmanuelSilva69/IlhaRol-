@@ -1,0 +1,56 @@
+name: Backend CI
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - "devops/db/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "devops/db/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ilharole
+          POSTGRES_USER: ilharole
+          POSTGRES_PASSWORD: ilharole
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ilharole -d ilharole"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # O conftest recria este banco (init + migrações) a cada execução.
+      TEST_DATABASE_URL: postgresql://ilharole:ilharole@localhost:5432/ilharole_test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Dependências
+        working-directory: backend
+        run: pip install -r requirements.txt
+
+      - name: Testes
+        working-directory: backend
+        run: pytest -q

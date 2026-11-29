@@ -174,6 +174,9 @@ docker compose -f devops/docker-compose.yml run --rm \
 O usuário de `TEST_DATABASE_URL` precisa poder criar bancos e extensões (o
 `POSTGRES_USER` do compose pode).
 
+Os mesmos testes rodam no GitHub Actions (`.github/workflows/backend-ci.yml`),
+com PostgreSQL 16 e `TEST_DATABASE_URL`, em todo push ou pull request que mexa em
+`backend/` ou `devops/db/`.
 
 ## Teste de carga
 
