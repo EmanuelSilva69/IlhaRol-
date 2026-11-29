@@ -245,6 +245,105 @@ host e configurada no próprio `devops/docker-compose.yml`.
 docker compose -f devops/docker-compose.yml up -d db
 ```
 
+## Backup e restauração
+
+O perfil `backup` (imagem `prodrigestivill/postgres-backup-local`) grava um dump
+SQL comprimido (`.sql.gz`, só do banco `${POSTGRES_DB}`) no volume
+`ilharole_backups`, uma vez por dia (`BACKUP_SCHEDULE`), com retenção de
+`BACKUP_KEEP_DAYS`, `BACKUP_KEEP_WEEKS` e `BACKUP_KEEP_MONTHS`:
+
+```text
+/backups/last/ilharole-latest.sql.gz          # atalho para o mais recente
+/backups/daily/ilharole-AAAAMMDD.sql.gz
+/backups/weekly/ilharole-AAAAww.sql.gz
+/backups/monthly/ilharole-AAAAMM.sql.gz
+```
+
+O dump não inclui papéis nem o `.env`. Guarde uma cópia do `devops/.env` fora do
+repositório (senhas do banco e `JWT_SECRET`) e copie os arquivos do volume para
+outra máquina: um volume no mesmo disco não protege contra perda do servidor.
+
+### Restaurar (meta: no máximo 4 h)
+
+Rode a partir da raiz do repositório. O passo 1 só vale para restaurar em outra
+máquina ou num volume novo.
+
+1. **Ambiente novo:** clone o repositório, restaure o `devops/.env` e suba só o
+   banco. A primeira subida roda `db/init/` (extensões, schemas e papéis).
+
+   ```bash
+   docker compose -f devops/docker-compose.yml up -d db
+   ```
+
+2. **Escolha o arquivo.** Para restaurar em outra máquina, copie-o do volume
+   (com o perfil `backup` ativo) ou traga a sua cópia externa:
+
+   ```bash
+   docker compose -f devops/docker-compose.yml --profile backup \
+     cp backup:/backups/last/ilharole-latest.sql.gz ./restore.sql.gz
+   ```
+
+   Os arquivos levam o nome do banco: troque `ilharole` pelo valor de
+   `POSTGRES_DB`, se for outro.
+
+3. **Descompacte.** O `db-restore` lê SQL puro:
+
+   ```bash
+   gunzip -k restore.sql.gz        # gera restore.sql
+   ```
+
+4. **Pare quem escreve no banco** (evita gravações durante a restauração):
+
+   ```bash
+   docker compose -f devops/docker-compose.yml stop api
+   ```
+
+5. **Restaure.** O script apaga os schemas `app`, `audit` e `analytics`, carrega
+   o dump numa transação e reaplica os papéis. Pede para digitar `restore`; use
+   `--force` para pular a pergunta.
+
+   ```bash
+   time ./devops/scripts/db-restore.sh ./restore.sql
+   ```
+
+   No PowerShell: `.\devops\scripts\db-restore.ps1 .\restore.sql`.
+
+6. **Verifique:**
+
+   ```bash
+   ./devops/scripts/db-check.sh      # estrutura, extensões, tabelas e views
+   ./devops/scripts/db-stats.sh      # contagens, para comparar com o ambiente de origem
+   ```
+
+   `app.schema_migrations` volta junto com o dump. Se houver migrações novas
+   desde o backup, `./devops/scripts/db-migrate.sh` aplica as pendentes.
+
+7. **Suba a API** e confira `http://localhost:8000/health`:
+
+   ```bash
+   docker compose -f devops/docker-compose.yml up -d api
+   ```
+
+8. Apague `restore.sql` e `restore.sql.gz`: contêm dados pessoais.
+
+Atenção: o script apaga os schemas **antes** de carregar o dump, em transações
+separadas. Se o carregamento falhar (arquivo corrompido, por exemplo), o banco
+fica sem os schemas. Nesse caso, rode o passo 5 de novo com outro arquivo
+(`daily/`, `weekly/` ou `monthly/`). Para restaurar sobre um banco em uso,
+faça antes um `./devops/scripts/db-backup.sh` do estado atual.
+
+### Registro de execução
+
+| Data | Onde | Volume | Tempo (equivale aos passos 1, 3, 5 e 6) | Resultado |
+| --- | --- | --- | --- | --- |
+| 28/11/2026 | PostgreSQL 16 local, **sem Docker**: os mesmos comandos SQL e `pg_dump -Z1`, mas não os scripts `db-*.sh` nem o contêiner de backup | 62 MB (20 mil eventos, 9 mil avaliações, 29 mil linhas de auditoria); dump de 3,9 MB | 2,4 s (carregar o dump: 1,3 s; `check.sql` e `smoke.sql`: 0,7 s) | Contagens de todas as tabelas iguais às da origem |
+
+Esse ensaio valida a sequência e a ordem dos comandos, mas **não** é a medição
+oficial: ela deve ser feita com o Docker, usando `time` no passo 5 e anotando o
+tempo total desde o passo 1 numa nova linha desta tabela. Com bases deste porte
+o tempo é dominado pelo preparo do ambiente (clonar, subir o banco, copiar o
+arquivo), não pelo `psql`.
+
 ## Dockerfiles
 
 Os Dockerfiles ficam em `devops/docker/` e são referenciados pelo Compose com contextos separados:
