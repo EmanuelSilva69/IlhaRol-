@@ -119,7 +119,7 @@ docker compose -f devops/docker-compose.yml up -d --build web
 | `CORS_ORIGINS` | `http://localhost:5173` | Origem autorizada |
 | `CARTO_API_KEY` | vazio | Chave dos Basemaps CARTO; fica só no `.env` local |
 | `VITE_API_URL` | `http://localhost:8000` | URL da API usada pelo front-end |
-| `JWT_SECRET` | `change-me-in-local-env` | Chave de assinatura dos tokens JWT |
+| `JWT_SECRET` | `change-me-in-local-env` | Chave de assinatura dos tokens JWT; com `DEBUG=false` a API não sobe com o valor padrão |
 | `JWT_EXPIRE_MINUTES` | `1440` | Expiração do token em minutos |
 | `DEBUG` | `true` (Compose) | Expõe o token de recuperação na resposta local |
 | `FRONTEND_URL` | `http://localhost:5173` | Base do link `/#/redefinir-senha?token=...` enviado por e-mail |

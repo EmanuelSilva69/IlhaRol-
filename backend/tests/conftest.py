@@ -6,6 +6,8 @@ os.environ.setdefault("POSTGRES_USER", "ilharole_test")
 os.environ.setdefault("POSTGRES_PASSWORD", "test-password")
 os.environ.setdefault("POSTGRES_HOST", "localhost")
 os.environ.setdefault("POSTGRES_PORT", "5432")
+# A API não sobe com o segredo padrão fora do modo debug.
+os.environ.setdefault("JWT_SECRET", "segredo-somente-para-testes")
 
 import asyncio  # noqa: E402
 from collections.abc import AsyncIterator  # noqa: E402

@@ -86,6 +86,8 @@ acessam o banco diretamente.
 ## Autenticação
 
 - Senhas com Argon2 e salt individual.
+- Com `DEBUG=false`, a API não sobe se `JWT_SECRET` for o valor padrão
+  (`change-me-in-local-env`); gere um segredo próprio (`openssl rand -hex 32`).
 - JWT HS256 assinado com `JWT_SECRET`; expiração em `JWT_EXPIRE_MINUTES`.
 - Envie `Authorization: Bearer <token>` nas rotas protegidas.
 - Cada usuário tem um `token_version`, enviado no JWT (`ver`). Logout, troca de

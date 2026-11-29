@@ -5,6 +5,7 @@ from urllib.parse import quote_plus
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+DEFAULT_JWT_SECRET = "change-me-in-local-env"
 
 
 class Settings(BaseSettings):
@@ -32,7 +33,7 @@ class Settings(BaseSettings):
     db_statement_cache_size: int = 100
     db_application_name: str = "ilharole-api"
 
-    jwt_secret: str = "change-me-in-local-env"
+    jwt_secret: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 1440
     debug: bool = False
@@ -60,6 +61,16 @@ class Settings(BaseSettings):
         return (
             f"postgresql+asyncpg://{user}:{password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+        )
+
+
+def ensure_safe_settings(settings: Settings) -> None:
+    """Impede subir fora do modo de desenvolvimento com o segredo padrão."""
+    if not settings.debug and settings.jwt_secret == DEFAULT_JWT_SECRET:
+        raise RuntimeError(
+            "JWT_SECRET está com o valor padrão. Defina um segredo próprio no "
+            ".env (por exemplo, `openssl rand -hex 32`) ou use DEBUG=true apenas "
+            "em desenvolvimento."
         )
 
 

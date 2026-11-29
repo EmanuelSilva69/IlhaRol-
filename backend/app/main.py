@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import get_settings
+from .config import ensure_safe_settings, get_settings
 from .errors import register_error_handlers
 from .routers import admin, auth, categories, events, health, profile, reports
 
 settings = get_settings()
+ensure_safe_settings(settings)
 
 app = FastAPI(title="IlhaRolê API", version="0.2.0")
 register_error_handlers(app)
