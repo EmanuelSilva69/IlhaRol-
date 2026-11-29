@@ -77,6 +77,7 @@ O Compose lê `devops/.env` automaticamente porque o arquivo está ao lado do `d
 | `pgbouncer` | localhost:6432 | Perfil `pool` |
 | `postgres-exporter` | http://localhost:9187/metrics | Perfil `observability` |
 | `backup` | volume `ilharole_backups` | Perfil `backup` |
+| `proxy` | https://localhost | Perfil `https` (Caddy com TLS) |
 
 ## Perfis opcionais
 
@@ -87,6 +88,7 @@ docker compose -f devops/docker-compose.yml --profile tools up -d pgadmin
 docker compose -f devops/docker-compose.yml --profile pool up -d pgbouncer
 docker compose -f devops/docker-compose.yml --profile observability up -d postgres-exporter
 docker compose -f devops/docker-compose.yml --profile backup up -d backup
+docker compose -f devops/docker-compose.yml --profile https up -d
 ```
 
 ## Comandos úteis
@@ -131,6 +133,9 @@ docker compose -f devops/docker-compose.yml up -d --build web
 | `LOGIN_MAX_ATTEMPTS` | `5` | Falhas de login por e-mail + IP antes do 429 |
 | `LOGIN_IP_MAX_ATTEMPTS` | `20` | Falhas de login por IP, somando todos os e-mails |
 | `LOGIN_WINDOW_SECONDS` | `900` | Janela em que as falhas contam (e tempo de bloqueio) |
+| `DOMAIN` | `localhost` | Domínio servido pelo perfil `https` |
+| `PROXY_HTTP_PORT` / `PROXY_HTTPS_PORT` | `80` / `443` | Portas do proxy no host |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Origens de quem a API aceita `X-Forwarded-For` |
 | `DB_POOL_SIZE` | `10` | Conexões mantidas no pool da API |
 | `DB_MAX_OVERFLOW` | `20` | Conexões extras permitidas |
 | `DB_POOL_RECYCLE` | `1800` | Reciclagem de conexões (segundos) |
@@ -150,6 +155,43 @@ O `.env` é ignorado pelo Git. Nunca versione credenciais reais.
 
 A chave `CARTO_API_KEY` é repassada ao front-end como `VITE_CARTO_API_KEY`. Como o Vite injeta variáveis `VITE_*` no bundle do navegador, essa chave é pública em tempo de execução. Restrinja os domínios permitidos no painel da CARTO e nunca use essa chave para operações sensíveis.
 
+## HTTPS (perfil `https`)
+
+O serviço `proxy` (Caddy, configuração em `caddy/Caddyfile`) termina o TLS e
+serve tudo em um só endereço: `/api`, `/health`, `/docs` e `/openapi.json` vão
+para a API, o restante para o front-end.
+
+1. No `devops/.env`, aponte as URLs para o endereço https (a API e o front-end
+   ficam na mesma origem):
+   ```dotenv
+   CORS_ORIGINS=https://localhost
+   FRONTEND_URL=https://localhost
+   VITE_API_URL=https://localhost
+   FORWARDED_ALLOW_IPS=172.16.0.0/12
+   ```
+2. Suba o perfil e recrie a API e o front-end para pegarem as variáveis:
+   ```bash
+   docker compose -f devops/docker-compose.yml --profile https up -d
+   ```
+3. Com `DOMAIN=localhost`, o certificado vem de uma CA local do Caddy; para o
+   navegador confiar, rode `docker compose -f devops/docker-compose.yml exec proxy caddy trust`
+   (ou instale o certificado raiz do volume `ilharole_caddy_data`). Com um
+   domínio real e as portas 80/443 abertas, o Caddy obtém o certificado no
+   Let's Encrypt sozinho.
+
+Observações:
+
+- `FORWARDED_ALLOW_IPS` faz a API usar o IP real do cliente no limite de
+  login. Como a API aceita `X-Forwarded-For` de redes Docker, não publique
+  `API_PORT` nem `WEB_PORT` fora da máquina em produção; deixe só o proxy
+  exposto, senão quem acessa a API direto pode falsificar o IP.
+- Se mudar `PROXY_HTTPS_PORT`, acesse o https direto (`https://localhost:8443`);
+  o redirecionamento automático do http assume a porta 443.
+- O front-end do Compose é o servidor de desenvolvimento do Vite. Com um
+  domínio que não seja `localhost`, libere o host em `server.allowedHosts` do
+  `vite.config.ts` ou sirva o build de produção.
+- O Caddyfile não envia `Strict-Transport-Security`, para não prender o
+  `localhost` em https no navegador. Em produção, adicione o cabeçalho.
 
 ## Banco de dados
 

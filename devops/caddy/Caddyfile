@@ -1,0 +1,28 @@
+# Proxy reverso com HTTPS (perfil "https" do docker-compose.yml).
+#
+# DOMAIN=localhost (padrão): o Caddy gera certificados de uma CA local; o
+# navegador só confia neles depois de `docker compose exec proxy caddy trust`
+# ou de instalar o certificado raiz do volume caddy_data.
+# DOMAIN=<domínio real> com as portas 80 e 443 acessíveis pela internet: o Caddy
+# obtém e renova o certificado no Let's Encrypt sozinho.
+
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# API e documentação no mesmo domínio do front-end (sem CORS entre origens).
+	@api path /api/* /health /docs /docs/* /openapi.json
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	# O restante vai para o front-end.
+	handle {
+		reverse_proxy web:5173
+	}
+}

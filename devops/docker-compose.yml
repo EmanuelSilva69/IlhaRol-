@@ -66,6 +66,8 @@ services:
       LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
       LOGIN_IP_MAX_ATTEMPTS: ${LOGIN_IP_MAX_ATTEMPTS:-20}
       LOGIN_WINDOW_SECONDS: ${LOGIN_WINDOW_SECONDS:-900}
+      # Redes de onde o uvicorn aceita X-Forwarded-For (o proxy do perfil https)
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
     ports:
       - "${API_PORT}:8000"
     volumes:
@@ -109,6 +111,30 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+    networks:
+      - ilharole
+
+  # Perfil "https": proxy reverso com TLS na frente do front-end e da API.
+  # docker compose -f devops/docker-compose.yml --profile https up -d
+  proxy:
+    image: caddy:2-alpine
+    container_name: ilharole-proxy
+    restart: unless-stopped
+    profiles: ["https"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "${PROXY_HTTP_PORT:-80}:80"
+      - "${PROXY_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ilharole_caddy_data:/data
+      - ilharole_caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
     networks:
       - ilharole
 
@@ -208,6 +234,8 @@ volumes:
   ilharole_pgdata:
   ilharole_pgadmin:
   ilharole_backups:
+  ilharole_caddy_data:
+  ilharole_caddy_config:
 
 networks:
   ilharole:
