@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     SmallInteger,
@@ -294,7 +295,24 @@ class NotificationPreference(Base):
 
 class Report(Base):
     __tablename__ = "reports"
-    __table_args__ = {"schema": "app"}
+    __table_args__ = (
+        Index(
+            "reports_open_event_unique_idx",
+            "reporter_id",
+            "event_id",
+            unique=True,
+            postgresql_where=text("status = 'EM_ANALISE' AND target_type = 'EVENTO'"),
+        ),
+        Index(
+            "reports_open_review_unique_idx",
+            "reporter_id",
+            "review_id",
+            unique=True,
+            postgresql_where=text("status = 'EM_ANALISE' AND target_type = 'AVALIACAO'"),
+        ),
+        Index("reports_status_created_idx", "status", "created_at"),
+        {"schema": "app"},
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
