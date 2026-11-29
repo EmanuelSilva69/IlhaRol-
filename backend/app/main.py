@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .errors import register_error_handlers
-from .routers import auth, categories, events, health, profile, reports
+from .routers import admin, auth, categories, events, health, profile, reports
 
 settings = get_settings()
 
@@ -28,6 +28,7 @@ app.include_router(categories.router)
 app.include_router(events.router)
 app.include_router(profile.router)
 app.include_router(reports.router)
+app.include_router(admin.router)
 
 
 @app.get("/")

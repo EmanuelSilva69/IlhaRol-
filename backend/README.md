@@ -55,6 +55,8 @@ acessam o banco diretamente.
 | `POST` | `/api/me/notificacoes/lidas` | JWT | Marca notificações como lidas |
 | `GET` | `/api/me/denuncias` | JWT | Denúncias do usuário |
 | `POST` | `/api/denuncias` | JWT | Denuncia evento ou avaliação (uma em análise por alvo) |
+| `GET` | `/api/admin/denuncias` | admin | Fila de moderação; filtro `status`, `limit`, `offset` |
+| `PATCH` | `/api/admin/denuncias/{id}` | admin | Decide a denúncia: `{"status": "PROCEDENTE" \| "IMPROCEDENTE"}` |
 
 ## Regras do feed e dos eventos
 
@@ -65,6 +67,20 @@ acessam o banco diretamente.
   término e `ATIVO` nos demais casos.
 - Criação e edição exigem data de início futura, latitude e longitude juntas e
   bairro da lista de `GET /api/bairros`; evento gratuito não pode ter preço.
+
+## Moderação de denúncias
+
+- Denúncias nascem `EM_ANALISE`. Só o papel `admin` as lista (mais antigas
+  primeiro) e decide cada uma, uma única vez: `PROCEDENTE` ou `IMPROCEDENTE`.
+  A decisão grava `reviewer_id` e `reviewed_at`; decidir de novo retorna 409.
+- A decisão só registra o resultado; ela não remove nem oculta o conteúdo.
+- O dono do conteúdo nunca recebe a identidade de quem denunciou. O admin vê o
+  denunciante, exceto nas denúncias sobre conteúdo dele mesmo.
+- Um usuário não pode ter duas denúncias em análise para o mesmo alvo (409,
+  garantido também por índice único parcial, migração 0007). Depois da
+  decisão, pode denunciar de novo.
+- A API não cria admins; o papel é atribuído no banco:
+  `UPDATE app.users SET role = 'admin' WHERE email = '...';`
 
 ## Autenticação
 

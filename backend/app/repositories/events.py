@@ -162,3 +162,13 @@ async def find_review_by_user(
 
 async def get_review(session: AsyncSession, review_id: uuid.UUID) -> Review | None:
     return await session.get(Review, review_id)
+
+
+async def get_events(
+    session: AsyncSession, event_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, Event]:
+    """Eventos por id, inclusive removidos (o histórico precisa do título)."""
+    if not event_ids:
+        return {}
+    result = await session.scalars(select(Event).where(Event.id.in_(event_ids)))
+    return {event.id: event for event in result}

@@ -196,6 +196,22 @@ def bearer(token_response: dict[str, Any]) -> dict[str, str]:
     return {"Authorization": f"Bearer {token_response['access_token']}"}
 
 
+async def promote_to_admin(session_factory, email: str) -> None:
+    """A API não permite criar admin; o papel é atribuído direto no banco."""
+    from sqlalchemy import update
+
+    from app.models import User
+
+    async with session_factory() as session:
+        await session.execute(update(User).where(User.email == email).values(role="admin"))
+        await session.commit()
+
+
+@pytest.fixture
+async def admin(client, session_factory) -> dict[str, str]:
+    token = await register(client, "admin@ilharole.com", "Admin")
+    await promote_to_admin(session_factory, "admin@ilharole.com")
+    return bearer(token)
 
 
 @pytest.fixture

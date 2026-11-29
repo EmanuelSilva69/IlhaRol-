@@ -11,12 +11,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .models import Category, Event, Notification, Report, Review, User, Venue
 from .repositories import catalog as catalog_repo
 from .repositories import events as events_repo
+from .repositories import reports as reports_repo
 from .repositories import users as users_repo
 from .schemas import (
+    AdminReportRead,
     EventRead,
     NotificationPreferencesRead,
     NotificationRead,
     ReportRead,
+    ReporterRead,
     ReviewRead,
     UserProfileRead,
 )
@@ -245,3 +248,61 @@ async def serialize_report(session: AsyncSession, report: Report) -> ReportRead:
         status=report.status,
         created_at=format_datetime(report.created_at),
     )
+
+
+async def serialize_admin_reports(
+    session: AsyncSession, reports: list[Report], viewer: User
+) -> list[AdminReportRead]:
+    """Carrega eventos, avaliações e pessoas em lote.
+
+    Quem modera nunca vê a identidade do denunciante nas denúncias sobre o
+    próprio conteúdo.
+    """
+    if not reports:
+        return []
+
+    reviews = await reports_repo.get_reviews(
+        session, {r.review_id for r in reports if r.review_id}
+    )
+    events = await events_repo.get_events(
+        session,
+        {r.event_id for r in reports if r.event_id}
+        | {review.event_id for review in reviews.values()},
+    )
+    people = await users_repo.get_users(
+        session,
+        {r.reporter_id for r in reports}
+        | {r.reviewer_id for r in reports if r.reviewer_id},
+    )
+
+    result = []
+    for report in reports:
+        review = reviews.get(report.review_id) if report.review_id else None
+        event = events.get(report.event_id) if report.event_id else None
+        owner_id = review.user_id if review else (event.organizer_id if event else None)
+        reporter = people.get(report.reporter_id)
+        reviewer = people.get(report.reviewer_id) if report.reviewer_id else None
+        result.append(
+            AdminReportRead(
+                id=str(report.id),
+                target_type=report.target_type,
+                event_id=str(report.event_id) if report.event_id else None,
+                event_title=event.title if event else None,
+                review_id=str(report.review_id) if report.review_id else None,
+                review_comment=review.comment if review else None,
+                reason=report.reason,
+                description=report.description,
+                status=report.status,
+                created_at=format_datetime(report.created_at),
+                reviewed_at=(
+                    format_datetime(report.reviewed_at) if report.reviewed_at else None
+                ),
+                reviewer=reviewer.display_name if reviewer else None,
+                reporter=(
+                    ReporterRead(id=str(reporter.id), name=reporter.display_name)
+                    if reporter and owner_id != viewer.id
+                    else None
+                ),
+            )
+        )
+    return result

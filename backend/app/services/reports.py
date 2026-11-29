@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,8 +10,14 @@ from ..exceptions import BusinessRuleError, ConflictError, NotFoundError
 from ..models import Report, User
 from ..repositories import events as events_repo
 from ..repositories import reports as reports_repo
-from ..schemas import ReportCreate, ReportRead
-from ..serializers import serialize_report
+from ..schemas import (
+    AdminReportRead,
+    ReportCreate,
+    ReportDecision,
+    ReportRead,
+    ReportStatus,
+)
+from ..serializers import serialize_admin_reports, serialize_report
 
 ALREADY_REPORTED = (
     "Você já denunciou este conteúdo e a denúncia ainda está em análise"
@@ -69,3 +76,36 @@ async def create_report(
 
     return await serialize_report(session, report)
 
+
+async def list_reports(
+    session: AsyncSession,
+    admin: User,
+    *,
+    status: ReportStatus | None,
+    limit: int,
+    offset: int,
+) -> list[AdminReportRead]:
+    reports = await reports_repo.list_reports(
+        session, status=status, limit=limit, offset=offset
+    )
+    return await serialize_admin_reports(session, reports, admin)
+
+
+async def decide_report(
+    session: AsyncSession, report_id: uuid.UUID, decision: ReportDecision, admin: User
+) -> AdminReportRead:
+    """Registra a decisão uma única vez; a linha fica travada contra decisões
+    simultâneas."""
+    report = await reports_repo.get_report_for_update(session, report_id)
+    if report is None:
+        raise NotFoundError("Denúncia não encontrada")
+    if report.status != "EM_ANALISE":
+        raise ConflictError("Esta denúncia já foi analisada")
+
+    report.status = decision.status
+    report.reviewer_id = admin.id
+    report.reviewed_at = datetime.now(timezone.utc)
+    await session.commit()
+    await session.refresh(report)
+
+    return (await serialize_admin_reports(session, [report], admin))[0]

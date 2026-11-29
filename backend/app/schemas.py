@@ -16,6 +16,7 @@ from pydantic import (
 from .neighborhoods import ensure_supported_neighborhood
 
 UserRole = Literal["visitor", "producer", "admin"]
+ReportStatus = Literal["EM_ANALISE", "PROCEDENTE", "IMPROCEDENTE"]
 FeedPeriod = Literal["PROXIMOS", "FIM_DE_SEMANA", "PASSADOS"]
 Neighborhood = Annotated[str, AfterValidator(ensure_supported_neighborhood)]
 
@@ -211,6 +212,34 @@ class ReportRead(BaseModel):
     description: str | None
     status: str
     created_at: str
+
+
+class ReporterRead(BaseModel):
+    id: str
+    name: str
+
+
+class AdminReportRead(BaseModel):
+    """Denúncia vista por quem modera; ``reporter`` fica oculto quando o próprio
+    moderador é o dono do conteúdo denunciado."""
+
+    id: str
+    target_type: str
+    event_id: str | None
+    event_title: str | None
+    review_id: str | None
+    review_comment: str | None
+    reason: str
+    description: str | None
+    status: str
+    created_at: str
+    reviewed_at: str | None
+    reviewer: str | None
+    reporter: ReporterRead | None
+
+
+class ReportDecision(BaseModel):
+    status: Literal["PROCEDENTE", "IMPROCEDENTE"]
 
 
 class CategoryRead(BaseModel):
