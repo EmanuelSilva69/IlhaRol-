@@ -345,6 +345,8 @@ export async function listEvents(options?: {
   bairro?: string;
   categoria?: string;
   periodo?: string;
+  limit?: number;
+  offset?: number;
   token?: string | null;
 }): Promise<CulturalEvent[]> {
   const params = new URLSearchParams();
@@ -357,7 +359,10 @@ export async function listEvents(options?: {
     );
   }
   if (options?.periodo) params.set("periodo", options.periodo);
-  params.set("limit", "100");
+  params.set("limit", String(options?.limit ?? 100));
+  if (options?.offset !== undefined && options.offset > 0) {
+    params.set("offset", String(options.offset));
+  }
 
   const events = await request<ApiEvent[]>(
     `/api/eventos?${params.toString()}`,
