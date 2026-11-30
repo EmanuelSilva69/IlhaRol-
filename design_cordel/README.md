@@ -8,6 +8,39 @@ depende desta pasta.
 Este diretório é um app Vite próprio, na porta **5174**, e roda sozinho com
 dados mockados.
 
+## Galeria
+
+| Desktop | Mobile |
+| --- | --- |
+| ![Home Cordel no desktop](auditoria/depois-desktop.png) | ![Home Cordel no mobile](auditoria/depois-mobile.png) |
+
+![Home Cordel nos modos Cordel e Tinta](auditoria/depois-temas.png)
+
+## Antes e depois
+
+A versão anterior era um protótipo escuro com acento âmbar, seis famílias de
+fonte, badges de requisito na tela, preloader, marquee, ticker e animações de
+revelação. O Cordel troca isso por uma linguagem editorial impressa.
+
+| Antes — visual de protótipo | Depois — direção Cordel |
+| --- | --- |
+| ![Versão anterior](auditoria/antes-design-ia.png) | ![Versão Cordel](auditoria/depois-desktop.png) |
+
+O que saiu:
+
+- faixa “Telas do protótipo” e badges `TELA 1`, `RF03`, `US02`;
+- preloader, marquee, ticker e revelações animadas;
+- gradientes decorativos sobre as fotos e cantos arredondados;
+- quatro das cinco skins (ficaram **Cordel** e **Tinta**);
+- três das seis famílias de fonte (ficaram Anton, Bitter e IBM Plex Mono).
+
+O que entrou:
+
+- papel `#F2E8D4`, tinta `#17110D` e vermelho de cordel `#A3261B`;
+- cantos retos, fios de 1–3 px e sombra sólida de impressão;
+- a mesma linguagem na home e nas telas internas, via `src/styles/legacy.css`;
+- mapa em OpenStreetMap, sem chave de API, com modo escuro por filtro CSS.
+
 O probe automático da API vem **desligado** por padrão, então o console fica
 limpo quando o back-end não está no ar. Login, cadastro, favoritos e demais
 ações autenticadas continuam batendo em `http://localhost:8000` quando você usa

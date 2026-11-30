@@ -4,7 +4,8 @@ Protótipo de plataforma web de agenda cultural e eventos em São Luís (MA). O 
 
 - `devops/` — Docker, PostgreSQL, ambiente e scripts de banco;
 - `backend/` — esqueleto da API em FastAPI;
-- `frontend/` — wireframe em React/Vite com o componente de mapa.
+- `frontend/` — wireframe em React/Vite com o componente de mapa;
+- `design_cordel/` — versão alternativa do front-end na direção Xilogravura / Cordel.
 
 O restante do produto (autenticação, CRUD de eventos, feed, favoritos, avaliações e notificações) será construído pelas equipes responsáveis sobre esta base.
 
@@ -16,6 +17,59 @@ Este repositório é um **protótipo**, não um site final:
 - o back-end já expõe autenticação JWT, perfil, eventos, favoritos, avaliações, notificações, denúncias e recuperação de senha;
 - o front-end consome a API quando ela está disponível e mantém um fallback mockado para o protótipo;
 - o mapa Leaflet, os filtros, a agenda e a central de perfil funcionam sobre esse estado.
+
+## Duas direções visuais
+
+O projeto tem duas versões independentes do front-end. As duas rodam ao mesmo
+tempo, em portas diferentes, e nenhuma depende da outra.
+
+| | `frontend/` — versão oficial | `design_cordel/` — alternativa |
+| --- | --- | --- |
+| Porta | 5173 | 5174 |
+| Visual | Protótipo acadêmico em branco e preto, com bordas grossas e badges TELA/RF/US | Xilogravura e cordel: papel, tinta preta e vermelho |
+| Dados | API FastAPI + fallback mockado | Mock local; a API é opcional |
+| Papel | App principal, integrado à API | Estudo de design, pronto para virar identidade |
+
+### Versão oficial — `frontend/`
+
+O protótipo funcional, ligado à API: feed, mapa, login, agenda, organizador e
+perfil. É a versão que deve evoluir com o back-end.
+
+### Versão Cordel — `design_cordel/`
+
+Uma releitura do front na linguagem de xilogravura e cordel: papel off-white,
+tinta preta, vermelho de cordel, tipografia condensada e sombra sólida de
+impressão. Remove o que mais parecia “design de IA”: preloader, marquee, ticker,
+animações de revelação, gradientes decorativos, badges de requisito e a faixa
+“telas do protótipo”. A home e as telas internas passaram a compartilhar a mesma
+linguagem.
+
+![Home Cordel no desktop](design_cordel/auditoria/depois-desktop.png)
+
+![Home Cordel no mobile](design_cordel/auditoria/depois-mobile.png)
+
+![Home Cordel nos dois modos](design_cordel/auditoria/depois-temas.png)
+
+Dois modos: **Cordel** (papel, padrão) e **Tinta** (a mesma impressão no escuro).
+O mapa usa tiles do OpenStreetMap, sem chave de API, e o modo escuro é aplicado
+por filtro CSS.
+
+```bash
+cd design_cordel
+npm install
+npm run dev   # http://localhost:5174
+```
+
+A pasta tem README próprio, com paleta, tipografia, rotas e instruções:
+[`design_cordel/README.md`](design_cordel/README.md). Ela não faz parte do build
+do `frontend/` e pode ser avaliada, publicada ou descartada sem afetar o app
+principal.
+
+> **Por que não um seletor de versões?** As duas bases têm arquiteturas
+> diferentes. Um seletor dentro do app exigiria manter as duas em paralelo. A
+> escolha acontece no repositório (duas pastas, duas portas); se o time aprovar
+> o Cordel como identidade, o caminho é portar o estilo para o `frontend/`, não
+> duplicar o produto.
 
 ## API e progresso da Sprint 1
 
@@ -52,7 +106,8 @@ moderação administrativa e testes E2E.
 .
 ├── devops/             # Docker, banco, ambiente e scripts
 ├── backend/            # API FastAPI
-├── frontend/           # Wireframe React/Vite
+├── frontend/           # Wireframe React/Vite (versão oficial)
+├── design_cordel/      # Versão alternativa na direção Cordel
 ├── documentos/         # Documentos iniciais do projeto
 ├── openspec/           # Especificações e mudanças do projeto
 └── README.md
@@ -161,7 +216,7 @@ docker compose -f devops/docker-compose.yml run --rm api pytest -q
 
 ## Front-end
 
-O front-end é um wireframe de baixa fidelidade. O mapa é o único componente funcional e está documentado em [`frontend/README.md`](frontend/README.md).
+O front-end é um wireframe de baixa fidelidade. O mapa é o único componente funcional e está documentado em [`frontend/README.md`](frontend/README.md). A versão alternativa em Cordel está em [`design_cordel/`](design_cordel/README.md) e roda separada, na porta 5174 — veja [Duas direções visuais](#duas-direções-visuais).
 
 ```bash
 docker compose -f devops/docker-compose.yml up -d web
