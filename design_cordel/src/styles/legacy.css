@@ -1,0 +1,221 @@
+/* ------------------------------------------------------------------
+   Ponte entre as telas internas (Tailwind) e a linguagem cordel.
+   Remove o visual de dashboard escuro sem reescrever cada página.
+   ------------------------------------------------------------------ */
+
+.page-shell {
+  color: var(--ink);
+}
+
+.page-shell [class*="rounded"] {
+  border-radius: 0 !important;
+}
+
+.page-shell [class*="shadow"] {
+  box-shadow: none !important;
+}
+
+.page-shell [class*="backdrop"] {
+  backdrop-filter: none !important;
+}
+
+.page-shell [class*="bg-gradient"] {
+  background-image: none !important;
+}
+
+.page-shell [class*="bg-slate-"],
+.page-shell [class*="bg-zinc-"],
+.page-shell [class*="bg-neutral-"] {
+  background-color: var(--bg-elev) !important;
+}
+
+.page-shell [class*="bg-white"] {
+  background-color: var(--bg-elev) !important;
+}
+
+.page-shell [class*="bg-black"] {
+  background-color: var(--ink) !important;
+}
+
+.page-shell [class*="bg-red-"],
+.page-shell [class*="bg-rose-"] {
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--bg)) !important;
+}
+
+.page-shell [class*="bg-emerald-"],
+.page-shell [class*="bg-green-"] {
+  background-color: color-mix(in srgb, var(--accent-3) 13%, var(--bg)) !important;
+}
+
+.page-shell [class*="bg-amber-"],
+.page-shell [class*="bg-yellow-"] {
+  background-color: color-mix(in srgb, var(--accent-2) 16%, var(--bg)) !important;
+}
+
+.page-shell [class*="bg-purple-"],
+.page-shell [class*="bg-sky-"],
+.page-shell [class*="bg-blue-"] {
+  background-color: var(--bg-soft) !important;
+}
+
+.page-shell [class*="text-slate-"],
+.page-shell [class*="text-zinc-"],
+.page-shell [class*="text-neutral-"] {
+  color: var(--muted) !important;
+}
+
+.page-shell [class*="text-black"] {
+  color: var(--ink) !important;
+}
+
+.page-shell [class*="text-white"] {
+  color: var(--bg) !important;
+}
+
+.page-shell [class*="text-red-"],
+.page-shell [class*="text-rose-"] {
+  color: var(--accent) !important;
+}
+
+.page-shell [class*="text-emerald-"],
+.page-shell [class*="text-green-"] {
+  color: var(--accent-3) !important;
+}
+
+.page-shell [class*="text-amber-"],
+.page-shell [class*="text-yellow-"] {
+  color: var(--accent-2) !important;
+}
+
+.page-shell [class*="border-slate-"],
+.page-shell [class*="border-zinc-"],
+.page-shell [class*="border-neutral-"],
+.page-shell [class*="border-white"],
+.page-shell [class*="border-black"] {
+  border-color: var(--line) !important;
+}
+
+.page-shell [class*="border-red-"],
+.page-shell [class*="border-rose-"] {
+  border-color: var(--accent) !important;
+}
+
+.page-shell [class*="border-emerald-"],
+.page-shell [class*="border-green-"] {
+  border-color: var(--accent-3) !important;
+}
+
+.page-shell [class*="border-amber-"],
+.page-shell [class*="border-yellow-"] {
+  border-color: var(--accent-2) !important;
+}
+
+.page-shell [class*="divide-"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: color-mix(in srgb, var(--ink) 22%, transparent) !important;
+}
+
+.page-shell h1,
+.page-shell h2,
+.page-shell h3,
+.page-shell h4 {
+  color: var(--ink);
+}
+
+.page-shell h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 7vw, 4.5rem);
+  line-height: 0.92;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+
+.page-shell h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+
+.page-shell h3 {
+  font-family: var(--body);
+  font-weight: 700;
+}
+
+.page-shell p,
+.page-shell li,
+.page-shell label,
+.page-shell dd,
+.page-shell dt {
+  line-height: 1.55;
+}
+
+.page-shell button {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-radius: 0;
+}
+
+.page-shell button:hover {
+  border-color: var(--accent) !important;
+}
+
+.page-shell a {
+  text-underline-offset: 3px;
+}
+
+.page-shell input,
+.page-shell select,
+.page-shell textarea {
+  font-family: var(--body);
+  font-size: 0.92rem;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background: var(--bg-elev) !important;
+  color: var(--ink) !important;
+}
+
+.page-shell input:focus,
+.page-shell select:focus,
+.page-shell textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.page-shell table {
+  border-color: var(--ink);
+}
+
+.page-shell th {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page-shell [class*="tracking-"] {
+  letter-spacing: 0.01em !important;
+}
+
+.page-shell [class*="font-black"] {
+  font-weight: 700 !important;
+}
+
+.page-shell [class*="text-2xl"] {
+  font-size: 1.7rem !important;
+}
+
+.page-shell [class*="text-xl"] {
+  font-size: 1.35rem !important;
+}
+
+.page-shell [class*="text-xs"] {
+  font-size: 0.8rem !important;
+}
+
+.page-shell [class*="text-[10px]"],
+.page-shell [class*="text-[11px]"] {
+  font-size: 0.72rem !important;
+}
