@@ -58,6 +58,7 @@ const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const CreditsPage = lazy(() => import("./pages/CreditsPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function seedState(): PersistedAppState {
   const profile = INITIAL_USER_PROFILE;
@@ -162,7 +163,7 @@ function App() {
   }, [apiToken]);
 
   useLinkInterceptor();
-  const { pathname, search, route, eventId } = useRouteLocation();
+  const { pathname, search, hash, route, eventId } = useRouteLocation();
   const isHome = route === "home";
   const searchParams = new URLSearchParams(search);
   const loginNotice = searchParams.get("redefinida")
@@ -170,8 +171,11 @@ function App() {
     : null;
 
   useEffect(() => {
+    if (hash) {
+      return;
+    }
     window.scrollTo({ top: 0, behavior: "auto" });
-  }, [route, eventId]);
+  }, [route, eventId, hash]);
 
   const favoritesCount = events.filter((event) => event.isFavorite).length;
   const unreadAlertsCount = notifications.filter(
@@ -453,7 +457,7 @@ function App() {
   useEffect(() => {
     const title = activeEvent
       ? `${activeEvent.title} · IlhaRolê`
-      : PAGE_TITLES[route] ?? "IlhaRolê";
+      : PAGE_TITLES[route] ?? "Página não encontrada · IlhaRolê";
     document.title = title;
 
     const ogTitle = document.querySelector('meta[property="og:title"]');
@@ -542,10 +546,12 @@ function App() {
       );
       break;
     case "feed":
-    default:
       page = (
         <FeedPage events={events} onToggleFavorite={handleToggleFavorite} />
       );
+      break;
+    default:
+      page = <NotFoundPage pathname={pathname} />;
       break;
   }
 
