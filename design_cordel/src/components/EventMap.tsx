@@ -20,6 +20,14 @@ interface EventMapProps {
   zoom?: number;
   /** Pino destacado quando o card correspondente está em hover/foco. */
   activeEventId?: string | null;
+  /** Clique no pino: o feed usa para abrir a ficha do evento. */
+  onSelectEvent?: (eventId: string) => void;
+  /** Clique no fundo do mapa (fora dos pinos). */
+  onMapClick?: () => void;
+  /** Canto dos controles de zoom. */
+  zoomControlPosition?: "topleft" | "topright" | "bottomleft" | "bottomright";
+  /** Incremento pede um enquadramento dos eventos visíveis. */
+  fitSignal?: number;
 }
 
 export function EventMap({
@@ -28,6 +36,10 @@ export function EventMap({
   center = DEFAULT_CENTER,
   zoom = DEFAULT_ZOOM,
   activeEventId = null,
+  onSelectEvent,
+  onMapClick,
+  zoomControlPosition = "topleft",
+  fitSignal = 0,
 }: EventMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -36,6 +48,16 @@ export function EventMap({
   const markersByIdRef = useRef<Map<string, L.Marker>>(new Map());
   const seenIdsRef = useRef<Set<string>>(new Set());
   const lastSignatureRef = useRef<string | null>(null);
+  const lastThemeRef = useRef<MapTheme | null>(null);
+  const themeTimerRef = useRef<number | null>(null);
+  const reducedMotionRef = useRef(false);
+  const onSelectRef = useRef(onSelectEvent);
+  const onMapClickRef = useRef(onMapClick);
+  const eventsRef = useRef(events);
+
+  onSelectRef.current = onSelectEvent;
+  onMapClickRef.current = onMapClick;
+  eventsRef.current = events;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -47,14 +69,20 @@ export function EventMap({
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    reducedMotionRef.current = prefersReducedMotion;
+
     const map = L.map(container, {
       center,
       zoom,
-      zoomControl: true,
+      zoomControl: false,
       zoomAnimation: !prefersReducedMotion,
       fadeAnimation: !prefersReducedMotion,
       markerZoomAnimation: !prefersReducedMotion,
     });
+
+    L.control.zoom({ position: zoomControlPosition }).addTo(map);
+
+    map.on("click", () => onMapClickRef.current?.());
 
     mapRef.current = map;
     markersLayerRef.current = L.layerGroup().addTo(map);
@@ -87,6 +115,9 @@ export function EventMap({
     return () => {
       window.clearTimeout(settleTimer);
       window.cancelAnimationFrame(frame);
+      if (themeTimerRef.current) {
+        window.clearTimeout(themeTimerRef.current);
+      }
       observer?.disconnect();
       window.removeEventListener("resize", invalidate);
       window.removeEventListener("orientationchange", invalidate);
@@ -96,6 +127,7 @@ export function EventMap({
       markersLayerRef.current = null;
       markersByIdRef.current.clear();
       lastSignatureRef.current = null;
+      lastThemeRef.current = null;
       seenIdsRef.current = new Set();
     };
     // O mapa é criado uma única vez; mudanças de centro/zoom não recriam a instância.
@@ -109,6 +141,10 @@ export function EventMap({
     }
 
     const config = tileConfigFor(theme);
+    const nextTheme = resolveTheme(theme);
+    const isSwitch =
+      lastThemeRef.current !== null && lastThemeRef.current !== nextTheme;
+    const container = map.getContainer();
 
     if (tileLayerRef.current) {
       map.removeLayer(tileLayerRef.current);
@@ -119,7 +155,23 @@ export function EventMap({
       maxZoom: 19,
     }).addTo(map);
 
-    map.getContainer().dataset.theme = resolveTheme(theme);
+    container.dataset.theme = nextTheme;
+    lastThemeRef.current = nextTheme;
+
+    // Transição de estilo: o pane de ladrilhos entra com opacity 0.4 -> 1.
+    // Só acontece na troca, não na primeira pintura.
+    if (isSwitch) {
+      container.classList.remove("is-theme-switching");
+      // Força o reinício da animação sem depender de reflow medido.
+      void container.offsetWidth;
+      container.classList.add("is-theme-switching");
+      if (themeTimerRef.current) {
+        window.clearTimeout(themeTimerRef.current);
+      }
+      themeTimerRef.current = window.setTimeout(() => {
+        container.classList.remove("is-theme-switching");
+      }, 320);
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -160,6 +212,8 @@ export function EventMap({
         title: eventLabel(event),
       }).addTo(layer);
 
+      marker.on("click", () => onSelectRef.current?.(event.id));
+
       markersByIdRef.current.set(event.id, marker);
     });
   }, [events]);
@@ -174,6 +228,95 @@ export function EventMap({
       }
     });
   }, [activeEventId, events]);
+
+  // Câmera suave: só se move quando o pino ativo está fora da área visível,
+  // para o hover no card não sequestrar a navegação de quem está explorando.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !activeEventId) {
+      return;
+    }
+
+    // No mobile o mapa fica fora de tela na aba "Lista". Com largura zero o
+    // Leaflet projeta NaN e o flyTo estoura, então só movemos com dimensão.
+    const size = map.getSize();
+    if (!size || size.x < 40 || size.y < 40) {
+      return;
+    }
+
+    const marker = markersByIdRef.current.get(activeEventId);
+    if (!marker) {
+      return;
+    }
+
+    const position = marker.getLatLng();
+    if (!Number.isFinite(position.lat) || !Number.isFinite(position.lng)) {
+      return;
+    }
+
+    const bounds = map.getBounds();
+
+    if (bounds.pad(-0.08).contains(position)) {
+      return;
+    }
+
+    try {
+      if (reducedMotionRef.current) {
+        map.panTo(position, { animate: false });
+        return;
+      }
+
+      map.flyTo(position, map.getZoom(), {
+        duration: 0.65,
+        easeLinearity: 0.25,
+      });
+    } catch {
+      // Layout em transição: a próxima interação reposiciona o mapa.
+    }
+  }, [activeEventId]);
+
+  // Enquadramento explícito: usado pelo botão "Centralizar Ilha" do mapa.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !fitSignal) {
+      return;
+    }
+
+    const size = map.getSize();
+    if (!size || size.x < 40 || size.y < 40) {
+      return;
+    }
+
+    const points = eventsRef.current
+      .filter(
+        (event) =>
+          Number.isFinite(event.latitude) && Number.isFinite(event.longitude),
+      )
+      .map((event) => L.latLng(event.latitude, event.longitude));
+
+    if (points.length === 0) {
+      map.setView(DEFAULT_CENTER, DEFAULT_ZOOM, { animate: false });
+      return;
+    }
+
+    const bounds = L.latLngBounds(points);
+    const options = { padding: [48, 48] as [number, number], maxZoom: 15 };
+
+    try {
+      if (reducedMotionRef.current) {
+        map.fitBounds(bounds, { ...options, animate: false });
+        return;
+      }
+
+      map.flyToBounds(bounds, {
+        ...options,
+        duration: 0.85,
+        easeLinearity: 0.25,
+      });
+    } catch {
+      // Layout em transição: o próximo gesto reposiciona o mapa.
+    }
+  }, [fitSignal]);
 
   return (
     <div

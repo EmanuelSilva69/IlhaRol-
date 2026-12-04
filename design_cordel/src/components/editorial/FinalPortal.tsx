@@ -20,7 +20,7 @@ export function FinalPortal() {
           O próximo rolê começa agora
         </h2>
         <div className="portal-actions">
-          <a className="portal-link" href="#/feed">
+          <a className="portal-link" href="#/mapa">
             Abrir o mapa da ilha <span aria-hidden="true">↗</span>
           </a>
           <IslandStampSvg />

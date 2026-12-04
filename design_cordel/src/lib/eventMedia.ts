@@ -58,6 +58,25 @@ const BY_EVENT_ID: Record<string, SlzPhoto> = {
   "festival-8": pick(CIRCUITS, "circuito-bumba"),
   "festival-9": pick(GALLERY, "gal-litoranea"),
   "festival-10": pick(GALLERY, "gal-farol"),
+  // Novos polos da ilha (orla norte, Renascença, Vinhais/Cohama/Turu,
+  // Madre Deus, Liberdade, Itaqui-Bacanga e Raposa). Cada evento usa uma foto
+  // que não aparece em nenhum outro evento da mesma data ou do mesmo bairro.
+  "litoranea-1": pick(SIGNATURE_ITEMS, "role-espigao"),
+  "olho-dagua-1": pick(CIRCUITS, "circuito-orla"),
+  "farol-1": pick(GALLERY, "gal-farol"),
+  "aracagy-1": pick(GALLERY, "gal-merces"),
+  "jazz-renascenca-1": pick(CIRCUITS, "circuito-reggae"),
+  "jansen-instrumental-1": pick(GALLERY, "gal-jansen"),
+  "teatro-sao-francisco-1": pick(SCENE_PHOTOS, "cena-ocupacao"),
+  "samba-ponta-sao-francisco-1": pick(GALLERY, "gal-cuxa"),
+  "vinhais-1": pick(SIGNATURE_ITEMS, "role-reggae"),
+  "museu-cohama-1": pick(CIRCUITS, "circuito-centro"),
+  "turu-1": pick(GALLERY, "gal-tambor"),
+  "cohatrac-1": pick(GALLERY, "gal-cinema"),
+  "madre-deus-2": pick(SCENE_PHOTOS, "cena-tambor"),
+  "liberdade-1": pick(CIRCUITS, "circuito-bumba"),
+  "teatro-itaqui-1": pick(SIGNATURE_ITEMS, "role-teatro"),
+  "raposa-1": pick(GALLERY, "gal-feirinha"),
 };
 
 /**

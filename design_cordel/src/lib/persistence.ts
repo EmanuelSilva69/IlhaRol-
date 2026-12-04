@@ -55,9 +55,21 @@ export function loadAppState(fallback: PersistedAppState): PersistedAppState {
       return fallback;
     }
 
+    const savedEvents = Array.isArray(parsed.events)
+      ? parsed.events
+      : fallback.events;
+
+    // Semeia só o que falta: um estado antigo não esconde eventos novos da
+    // agenda, e as marcações do usuário (favoritos, cancelamentos) ficam.
+    const savedIds = new Set(savedEvents.map((event) => event.id));
+    const events = [
+      ...savedEvents,
+      ...fallback.events.filter((event) => !savedIds.has(event.id)),
+    ];
+
     return {
       version: 1,
-      events: Array.isArray(parsed.events) ? parsed.events : fallback.events,
+      events,
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
         : fallback.notifications,

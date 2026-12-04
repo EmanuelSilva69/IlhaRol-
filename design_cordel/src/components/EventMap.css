@@ -103,3 +103,77 @@
 .event-map .leaflet-control-attribution {
   font-size: 10px;
 }
+
+/* Pino ativo: ondas concêntricas (radar) desenhadas em CSS puro, só
+   transform/opacity, sem custo quando nenhum pino está ativo. */
+.event-marker-inner {
+  position: relative;
+}
+
+.event-marker.is-highlighted .event-marker-inner::before,
+.event-marker.is-highlighted .event-marker-inner::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border: 1.5px solid var(--accent, #a3261b);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: ir-marker-radar 1800ms cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.event-marker.is-highlighted .event-marker-inner::after {
+  animation-delay: 900ms;
+}
+
+@keyframes ir-marker-radar {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.85;
+  }
+  70% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+/* Troca de estilo do mapa: os ladrilhos entram em fade curto. */
+.event-map .leaflet-tile-pane {
+  transition: opacity 260ms var(--ease, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.event-map.is-theme-switching .leaflet-tile-pane {
+  animation: ir-map-theme-fade 300ms ease-out;
+}
+
+@keyframes ir-map-theme-fade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-marker.is-highlighted .event-marker-inner::before,
+  .event-marker.is-highlighted .event-marker-inner::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  .event-map.is-theme-switching .leaflet-tile-pane {
+    animation: none;
+  }
+
+  .event-map .leaflet-tile-pane {
+    transition: none;
+  }
+}

@@ -95,9 +95,11 @@
 .page-shell select,
 .page-shell textarea {
   border-width: 1px !important;
-  border-color: var(--hairline-strong) !important;
+  border-color: var(--hairline-strong);
   background: transparent !important;
-  font-size: 0.86rem !important;
+  /* Sem !important: as classes semânticas de `pages.css` definem o tamanho
+     por escopo, e utilitários legados continuam vencendo onde existem. */
+  font-size: 0.86rem;
   padding: 0.55rem 0.7rem;
 }
 
@@ -113,13 +115,6 @@
 .page-shell textarea:focus {
   outline: 1px solid var(--ink);
   outline-offset: 1px;
-}
-
-.page-shell .panel {
-  border: 0;
-  border-top: 2px solid var(--ink);
-  background: transparent;
-  padding: 1rem 0 0;
 }
 
 .page-shell .panel-title {
@@ -742,6 +737,7 @@ button:focus-visible .rolling__layer--alt,
 .feed-map-col {
   position: sticky;
   top: calc(var(--header-h) + 78px);
+  z-index: 30;
   display: flex;
   flex-direction: column;
   height: calc(100svh - var(--header-h) - 110px);
@@ -777,6 +773,27 @@ button:focus-visible .rolling__layer--alt,
   color: var(--muted);
 }
 
+.feed-map-head__side {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.feed-map-expand {
+  font-family: var(--mono);
+  font-size: 0.57rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.feed-map-expand:hover {
+  color: var(--ink);
+}
+
 .feed-map-frame {
   position: relative;
   flex: 1;
@@ -806,27 +823,6 @@ button:focus-visible .rolling__layer--alt,
 
 .feed-map-foot {
   border-top: 1px solid var(--hairline);
-}
-
-.feed-map-themes {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.feed-map-themes button {
-  border: 1px solid var(--hairline);
-  background: transparent;
-  padding: 0.22rem 0.45rem;
-  font-size: 0.58rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.feed-map-themes button.is-active {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
 }
 
 .event-marker.is-highlighted .event-marker-inner {

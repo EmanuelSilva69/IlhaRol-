@@ -2,7 +2,7 @@ import { type FormEvent, useCallback, useState } from "react";
 
 import Toast from "../components/Toast";
 import { SAO_LUIS_NEIGHBORHOODS } from "../data/mockEvents";
-import { categoryLabel } from "../lib/categories";
+import { CATEGORY_OPTIONS, categoryLabel } from "../lib/categories";
 import type {
   CulturalEvent,
   EventCategory,
@@ -16,19 +16,6 @@ interface OrganizerPageProps {
   onCancelEvent: (eventId: string) => void;
   onPublishEvent: (input: NewEventInput) => void;
 }
-
-const CATEGORY_OPTIONS: Array<{ value: EventCategory; label: string }> = [
-  { value: "bumba", label: "Bumba Meu Boi" },
-  { value: "musica", label: "Música, reggae e shows" },
-  { value: "teatro", label: "Teatro" },
-  { value: "gastronomia", label: "Gastronomia" },
-  { value: "museu", label: "Museus e exposições" },
-  { value: "tambor", label: "Tambor de Crioula" },
-  { value: "samba", label: "Samba e pagode" },
-  { value: "orla", label: "Orla e praia" },
-  { value: "feirinha", label: "Feirinhas e artesanato" },
-  { value: "cinema", label: "Cinema e audiovisual" },
-];
 
 const DEFAULT_BANNER = "/assets/images/slz/role-bumba.webp";
 

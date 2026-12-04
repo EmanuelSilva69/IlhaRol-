@@ -49,6 +49,7 @@ import type {
 } from "./types/event";
 
 const FeedPage = lazy(() => import("./pages/FeedPage"));
+const MapPage = lazy(() => import("./pages/MapPage"));
 const EventDetailsPage = lazy(() => import("./pages/EventDetailsPage"));
 const AgendaPage = lazy(() => import("./pages/AgendaPage"));
 const OrganizerPage = lazy(() => import("./pages/OrganizerPage"));
@@ -191,7 +192,6 @@ function App() {
     (notification) => !notification.read,
   ).length;
 
-  void favoritesCount;
   void unreadAlertsCount;
 
   const handleToggleFavorite = (targetEventId: string) => {
@@ -454,6 +454,7 @@ function App() {
   const PAGE_TITLES: Record<string, string> = {
     home: "IlhaRolê · O pulso cultural de São Luís",
     feed: "Rolês da ilha · IlhaRolê",
+    mapa: "Mapa dos Rolês · IlhaRolê",
     evento: "Evento · IlhaRolê",
     login: "Entrar · IlhaRolê",
     "minha-agenda": "Minha agenda · IlhaRolê",
@@ -540,6 +541,11 @@ function App() {
         <GuestProfilePage onDemoLogin={handleDemoLogin} />
       );
       break;
+    case "mapa":
+      page = (
+        <MapPage events={events} onToggleFavorite={handleToggleFavorite} />
+      );
+      break;
     case "feed":
     default:
       page = (
@@ -557,6 +563,7 @@ function App() {
         isAuthenticated={isAuthenticated}
         userName={profile.name}
         onToggleAuth={handleToggleAuth}
+        favoriteCount={favoritesCount}
         overHero={isHome}
       />
 
@@ -569,7 +576,9 @@ function App() {
         ) : (
           <div
             key={`${route}-${eventId ?? "raiz"}`}
-            className="page-shell page-enter"
+            className={`page-shell page-enter ${
+              route === "mapa" ? "page-shell--map" : ""
+            }`}
           >
             <Suspense
               fallback={
@@ -584,7 +593,7 @@ function App() {
         )}
       </main>
 
-      <Footer />
+      {route === "mapa" ? null : <Footer />}
     </>
   );
 }

@@ -7,6 +7,7 @@ import {
   SIGNATURE_ITEMS,
   type SlzPhoto,
 } from "../data/slzMedia";
+import Reveal from "../components/editorial/Reveal";
 import { PHOTO_CREDITS } from "../data/photoCredits";
 
 const CREDIT_FALLBACK = "/assets/images/slz/hero-centro-historico.webp";
@@ -66,7 +67,7 @@ export function CreditsPage() {
         para a página original; consulte a licença antes de reutilizar.
       </p>
 
-      <ul className="credits-grid">
+      <Reveal as="ul" className="credits-grid" stagger={30}>
         {PHOTO_CREDITS.map((photo) => (
           <li key={photo.id} className="credits-card">
             <CreditThumb id={photo.id} alt={placeName(photo.id, photo.title)} />
@@ -103,7 +104,7 @@ export function CreditsPage() {
             </div>
           </li>
         ))}
-      </ul>
+      </Reveal>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 .map-theme-picker {
   position: relative;
-  z-index: 20;
+  z-index: 1200;
 }
 
 .map-theme-trigger {
@@ -75,6 +75,7 @@
   position: absolute;
   right: 0;
   bottom: calc(100% + 8px);
+  z-index: 1201;
   width: min(280px, 82vw);
   display: grid;
   gap: 1px;

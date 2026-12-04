@@ -4,10 +4,6 @@
    Base estática; movimiento (hero, reel, ticker, SVGs) em editorial-v2.css.
    ------------------------------------------------------------------ */
 
-body.no-scroll {
-  overflow: hidden;
-}
-
 .skip-link {
   position: fixed;
   top: 0.5rem;
@@ -31,11 +27,6 @@ body.no-scroll {
 
 .container {
   width: min(1240px, 100% - 2.5rem);
-  margin-inline: auto;
-}
-
-.container-wide {
-  width: min(1400px, 100% - 2rem);
   margin-inline: auto;
 }
 
@@ -524,26 +515,6 @@ button.theme-option:not([aria-pressed="true"]):hover {
   text-transform: uppercase;
 }
 
-.hero-copy {
-  display: grid;
-  gap: 0.9rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-
-.hero-copy p {
-  margin: 0;
-  max-width: 46ch;
-  color: var(--muted);
-  font-size: 0.98rem;
-  line-height: 1.6;
-}
-
-.hero-copy strong {
-  color: var(--ink);
-  font-weight: 700;
-}
-
 .hero-cta {
   display: inline-flex;
   align-items: center;
@@ -568,6 +539,21 @@ button.theme-option:not([aria-pressed="true"]):hover {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
+}
+
+.hero-map-link {
+  align-self: center;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hero-map-link:hover {
+  color: var(--accent);
 }
 
 .hero-photo {
@@ -609,10 +595,6 @@ button.theme-option:not([aria-pressed="true"]):hover {
   line-height: 0.94;
   letter-spacing: 0.005em;
   text-transform: uppercase;
-}
-
-.manifesto-word {
-  display: inline;
 }
 
 .manifesto-sub {
@@ -843,44 +825,6 @@ button.theme-option:not([aria-pressed="true"]):hover {
   color: var(--muted);
   font-size: 0.95rem;
   line-height: 1.7;
-}
-
-/* ------------------------------------------------------------------
-   Galeria — grade fixa (sem marquee)
-   ------------------------------------------------------------------ */
-
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.gallery-card {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.gallery-card .photo {
-  aspect-ratio: 3 / 4 !important;
-}
-
-.gallery-caption {
-  display: block;
-  margin-top: 0.45rem;
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 /* ------------------------------------------------------------------
@@ -1121,10 +1065,6 @@ button.theme-option:not([aria-pressed="true"]):hover {
   .circuits-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .gallery-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 @media (min-width: 768px) {
@@ -1133,11 +1073,6 @@ button.theme-option:not([aria-pressed="true"]):hover {
     grid-template-areas:
       "copy photo"
       "foot foot";
-  }
-
-  .hero-copy {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.6rem;
   }
 
   .footer-grid {
@@ -1199,17 +1134,9 @@ button.theme-option:not([aria-pressed="true"]):hover {
   .circuits-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-
-  .gallery-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 480px) {
-  .hero-copy p {
-    font-size: 0.9rem;
-  }
-
   .signature-item {
     grid-template-columns: 1.5rem minmax(0, 1fr);
   }

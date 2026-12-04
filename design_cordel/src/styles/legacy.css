@@ -1,117 +1,41 @@
 /* ------------------------------------------------------------------
-   Ponte entre as telas internas (Tailwind) e a linguagem cordel.
-   Remove o visual de dashboard escuro sem reescrever cada página.
+   Ponte entre as telas internas e a linguagem cordel.
+   Sobreviveram apenas as famílias Tailwind ainda aplicadas em
+   OrganizerPage, ErrorBoundary e Toast; o restante da aparência vem
+   da camada semântica (pages.css) e das folhas editoriais.
    ------------------------------------------------------------------ */
 
 .page-shell {
   color: var(--ink);
 }
 
-.page-shell [class*="rounded"] {
-  border-radius: 0 !important;
-}
-
+/* Toast: a sombra utilitária é achatada na estética de xilogravura. */
 .page-shell [class*="shadow"] {
   box-shadow: none !important;
 }
 
-.page-shell [class*="backdrop"] {
-  backdrop-filter: none !important;
-}
-
-.page-shell [class*="bg-gradient"] {
-  background-image: none !important;
-}
-
-.page-shell [class*="bg-slate-"],
-.page-shell [class*="bg-zinc-"],
-.page-shell [class*="bg-neutral-"] {
-  background-color: var(--bg-elev) !important;
-}
-
-.page-shell [class*="bg-white"] {
-  background-color: var(--bg-elev) !important;
-}
-
-.page-shell [class*="bg-black"] {
-  background-color: var(--ink) !important;
-}
-
-.page-shell [class*="bg-red-"],
-.page-shell [class*="bg-rose-"] {
+.page-shell [class*="bg-red-"] {
   background-color: color-mix(in srgb, var(--accent) 12%, var(--bg)) !important;
 }
 
-.page-shell [class*="bg-emerald-"],
-.page-shell [class*="bg-green-"] {
+.page-shell [class*="bg-emerald-"] {
   background-color: color-mix(in srgb, var(--accent-3) 13%, var(--bg)) !important;
 }
 
-.page-shell [class*="bg-amber-"],
-.page-shell [class*="bg-yellow-"] {
+.page-shell [class*="bg-amber-"] {
   background-color: color-mix(in srgb, var(--accent-2) 16%, var(--bg)) !important;
 }
 
-.page-shell [class*="bg-purple-"],
-.page-shell [class*="bg-sky-"],
-.page-shell [class*="bg-blue-"] {
-  background-color: var(--bg-soft) !important;
+.page-shell [class*="text-red-"] {
+  color: var(--accent) !important;
 }
 
-.page-shell [class*="text-slate-"],
-.page-shell [class*="text-zinc-"],
-.page-shell [class*="text-neutral-"] {
-  color: var(--muted) !important;
+.page-shell [class*="text-emerald-"] {
+  color: var(--accent-3) !important;
 }
 
 .page-shell [class*="text-black"] {
   color: var(--ink) !important;
-}
-
-.page-shell [class*="text-white"] {
-  color: var(--bg) !important;
-}
-
-.page-shell [class*="text-red-"],
-.page-shell [class*="text-rose-"] {
-  color: var(--accent) !important;
-}
-
-.page-shell [class*="text-emerald-"],
-.page-shell [class*="text-green-"] {
-  color: var(--accent-3) !important;
-}
-
-.page-shell [class*="text-amber-"],
-.page-shell [class*="text-yellow-"] {
-  color: var(--accent-2) !important;
-}
-
-.page-shell [class*="border-slate-"],
-.page-shell [class*="border-zinc-"],
-.page-shell [class*="border-neutral-"],
-.page-shell [class*="border-white"],
-.page-shell [class*="border-black"] {
-  border-color: var(--line) !important;
-}
-
-.page-shell [class*="border-red-"],
-.page-shell [class*="border-rose-"] {
-  border-color: var(--accent) !important;
-}
-
-.page-shell [class*="border-emerald-"],
-.page-shell [class*="border-green-"] {
-  border-color: var(--accent-3) !important;
-}
-
-.page-shell [class*="border-amber-"],
-.page-shell [class*="border-yellow-"] {
-  border-color: var(--accent-2) !important;
-}
-
-.page-shell [class*="divide-"] > :not([hidden]) ~ :not([hidden]) {
-  border-color: color-mix(in srgb, var(--ink) 22%, transparent) !important;
 }
 
 .page-shell h1,
@@ -166,9 +90,11 @@
   text-underline-offset: 3px;
 }
 
-.page-shell input,
-.page-shell select,
-.page-shell textarea {
+/* Campos da camada semântica (pages.css) não passam por esta ponte: eles
+   não carregam utilitários Tailwind e definem a própria aparência. */
+.page-shell input:not(.profile-input):not(.event-input),
+.page-shell select:not(.profile-select):not(.event-select),
+.page-shell textarea:not(.profile-textarea):not(.event-textarea) {
   font-family: var(--body);
   font-size: 0.92rem;
   border: 1px solid var(--ink) !important;
@@ -205,10 +131,6 @@
 
 .page-shell [class*="text-2xl"] {
   font-size: 1.7rem !important;
-}
-
-.page-shell [class*="text-xl"] {
-  font-size: 1.35rem !important;
 }
 
 .page-shell [class*="text-xs"] {

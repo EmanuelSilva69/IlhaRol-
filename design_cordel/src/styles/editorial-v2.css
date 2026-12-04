@@ -307,10 +307,6 @@
 
 /* Cards do feed com fotografia -------------------------------------- */
 
-.feed-card {
-  overflow: hidden;
-}
-
 .feed-card-photo {
   margin: -1rem -1rem 0.85rem;
   border: 0;

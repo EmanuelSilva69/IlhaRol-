@@ -58,6 +58,9 @@ describe("HomePage cordel", () => {
     ).toHaveAttribute("href", "#/organizador");
     expect(
       screen.getByRole("link", { name: /abrir o mapa da ilha/i }),
-    ).toHaveAttribute("href", "#/feed");
+    ).toHaveAttribute("href", "#/mapa");
+    expect(
+      screen.getByRole("link", { name: /ver mapa/i }),
+    ).toHaveAttribute("href", "#/mapa");
   });
 });

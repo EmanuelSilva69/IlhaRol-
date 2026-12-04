@@ -11,9 +11,10 @@ imagens, tipografia cinética). Tudo abaixo foi verificado no build de produçã
   textura de papel).
 - Temas ativos: **Cordel** e **Tinta**.
 - `npx tsc --noEmit`: limpo.
-- `npm test`: 37 testes em 9 arquivos, todos passando.
-- `npm run build`: conclui com sucesso. Único aviso: chunk JS de 551 kB
-  (code-split ainda não feito; não bloqueia).
+- `npm test`: 70 testes em 14 arquivos, todos passando.
+- `npm run build`: conclui com sucesso, sem chunk acima de 500 kB (maior:
+  314 kB, `index`; `EventMap` em chunk separado com 186 kB).
+- Semente: **40 eventos** em 20 bairros da ilha (antes: 24 em 8).
 - Preview local do build: `npm run preview` em http://localhost:5174.
 - Dev com HMR: `npm run dev` (mesma porta).
 
@@ -172,9 +173,34 @@ máximo 1–3 arquivos.
   mount, `whenReady`, timeout de 450 ms, `ResizeObserver`, `resize` e
   `orientationchange`; corrige ladrilhos cortados.
 
+## Rodada v4 — cobertura da ilha e movimento editorial
+
+- **Agenda descentralizada:** 40 eventos em 20 bairros (Calhau, Olho d'Água,
+  Ponta do Farol, Araçagy, Jardim Renascença, Lagoa da Jansen, São Francisco,
+  Ponta do São Francisco, Vinhais, Cohama, Turu, Cohatrac, Madre Deus,
+  Liberdade, Itaqui-Bacanga, Raposa e os anteriores). Centro Histórico caiu de
+  33% para 20% dos eventos. Cada novo id tem foto própria em `eventMedia.ts`,
+  sem repetir imagem na mesma data ou no mesmo bairro (testado).
+- **Filtros automáticos:** bairros do feed derivam de `neighborhoodOptions()`;
+  categorias vêm de `CATEGORY_OPTIONS` (`categories.ts`), usadas também pelo
+  Organizador. O filtro "fim de semana" deixou de ser uma lista fixa de datas
+  (`lib/dateFilters.ts`, com `weekendWindow`).
+- **Mapa vivo:** ondas de radar no pino ativo, `flyTo` só quando o pino está
+  fora da área visível (com guarda para mapa de largura zero), fade na troca de
+  estilo e clique no pino abre a ficha do evento.
+- **Movimento:** `Reveal` com IntersectionObserver e stagger (Feed, Agenda,
+  Créditos, fallback de 900 ms), mini-emblemas de categoria nos chips e nos
+  cards, pulso ao favoritar, contador animado no header, transições de modal,
+  drawer e painel de filtros, e barra de progresso de leitura no evento.
+- **Persistência:** `loadAppState` semeia eventos novos que faltam no estado
+  salvo, preservando favoritos e cancelamentos antigos.
+- CSS novo em `src/styles/editorial-v4.css` (carregado por último).
+- Verificação: `prints/_check-v4.mjs` (desktop + mobile, temas, mapa, modal) e
+  `prints/_check-v4-reduced.mjs` (prefers-reduced-motion).
+
 ## Pendências
 
-1. Opcional: code-split do bundle (551 kB) para eliminar o aviso do Vite.
+1. ~~code-split do bundle~~ — resolvido: maior chunk em 314 kB.
 2. Opcional: apagar CSS morto de `editorial.css` (`.gallery-grid`,
    `.gallery-card`) e regras antigas de `.hero-title` já superadas pela v3.
 3. Opcional: revisar a galeria `prints/audit-v3/index.html` para ajustes finos

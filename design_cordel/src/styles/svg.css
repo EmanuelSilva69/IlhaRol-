@@ -3,13 +3,6 @@
    Só transform / opacity / clip-path / stroke-dashoffset.
    ------------------------------------------------------------------ */
 
-.svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
 /* Papel / granulação editorial ------------------------------------- */
 
 /* Grão de papel em pseudo-elemento fixo: textura pequena e repetível, sem

@@ -1,45 +1,11 @@
-# IlhaRolê — design_cordel
+# IlhaRolê — site_teste
 
-Alternativa visual do front-end do IlhaRolê na direção **Xilogravura / Cordel**:
-papel, tinta preta, vermelho de cordel e tipografia condensada. Fica no
-repositório como opção de design; o app principal continua em `frontend/` e não
-depende desta pasta.
+Cópia independente do front-end do IlhaRolê para experimentar a direção
+**Xilogravura / Cordel**: papel, tinta preta, vermelho de cordel e tipografia
+condensada. O `frontend/` original continua intocado.
 
 Este diretório é um app Vite próprio, na porta **5174**, e roda sozinho com
 dados mockados.
-
-## Galeria
-
-| Desktop | Mobile |
-| --- | --- |
-| ![Home Cordel no desktop](auditoria/depois-desktop.png) | ![Home Cordel no mobile](auditoria/depois-mobile.png) |
-
-![Home Cordel nos modos Cordel e Tinta](auditoria/depois-temas.png)
-
-## Antes e depois
-
-A versão anterior era um protótipo escuro com acento âmbar, seis famílias de
-fonte, badges de requisito na tela, preloader, marquee, ticker e animações de
-revelação. O Cordel troca isso por uma linguagem editorial impressa.
-
-| Antes — visual de protótipo | Depois — direção Cordel |
-| --- | --- |
-| ![Versão anterior](auditoria/antes-design-ia.png) | ![Versão Cordel](auditoria/depois-desktop.png) |
-
-O que saiu:
-
-- faixa “Telas do protótipo” e badges `TELA 1`, `RF03`, `US02`;
-- preloader, marquee, ticker e revelações animadas;
-- gradientes decorativos sobre as fotos e cantos arredondados;
-- quatro das cinco skins (ficaram **Cordel** e **Tinta**);
-- três das seis famílias de fonte (ficaram Anton, Bitter e IBM Plex Mono).
-
-O que entrou:
-
-- papel `#F2E8D4`, tinta `#17110D` e vermelho de cordel `#A3261B`;
-- cantos retos, fios de 1–3 px e sombra sólida de impressão;
-- a mesma linguagem na home e nas telas internas, via `src/styles/legacy.css`;
-- mapa em OpenStreetMap, sem chave de API, com modo escuro por filtro CSS.
 
 O probe automático da API vem **desligado** por padrão, então o console fica
 limpo quando o back-end não está no ar. Login, cadastro, favoritos e demais
@@ -50,13 +16,10 @@ a interface. Para carregar o feed público direto da API, defina
 ## Rodar
 
 ```bash
-cd design_cordel
+cd site_teste
 npm install
 npm run dev
 ```
-
-Se preferir carregar o feed da API local, copie `.env.example` para `.env` e
-ajuste `VITE_API_AUTO`.
 
 Acesse <http://localhost:5174>.
 
@@ -161,7 +124,7 @@ base funcional do protótipo, preservada e retematizada com tokens.
 
 ## Auditorias visuais
 
-A pasta `auditoria/` guarda as visões gerais em PNG: `antes-design-ia.png`
-(protótipo original) e `depois-desktop.png`, `depois-mobile.png` e
-`depois-temas.png` (direção Cordel). São material de revisão e não fazem parte
-do build. As capturas completas por rota ficam fora do repositório.
+As pastas `design-audit/` e `design-audit-cordel/` guardam capturas de tela das
+rotas em desktop, tablet e mobile, além dos dois modos e dos modais. Abra o
+`index.html` de cada pasta para ver a galeria navegável. Elas são material de
+revisão, não fazem parte do build.

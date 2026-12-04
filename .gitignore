@@ -31,3 +31,6 @@ Thumbs.db
 ilharole-backup.sql
 *.dump
 *.sql.gz
+
+# Projeto canônico agora vive em design_cordel/
+/site_teste/

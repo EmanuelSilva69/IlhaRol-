@@ -8,6 +8,8 @@ interface SiteHeaderProps {
   isAuthenticated: boolean;
   userName: string;
   onToggleAuth: () => void;
+  /** Quantos eventos estão salvos na agenda pessoal (contador animado). */
+  favoriteCount?: number;
   /** Na home o header fica sobre o hero e usa texto claro até rolar. */
   overHero?: boolean;
 }
@@ -22,7 +24,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: "Início", hash: "#/home", match: "#/home" },
   { label: "Hoje na Ilha", hash: "#/feed", match: "#/feed" },
-  { label: "Mapa", hash: "#/feed", section: "mapa" },
+  { label: "Mapa", hash: "#/mapa", match: "#/mapa" },
   { label: "Cultura", hash: "#/home", section: "circuitos" },
   { label: "Agenda", hash: "#/minha-agenda", match: "#/minha-agenda" },
   { label: "Enviar Rolê", hash: "#/organizador", match: "#/organizador" },
@@ -33,6 +35,7 @@ export function SiteHeader({
   isAuthenticated,
   userName,
   onToggleAuth,
+  favoriteCount = 0,
   overHero = false,
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
@@ -129,6 +132,20 @@ export function SiteHeader({
         </nav>
 
         <div className="header-actions">
+          <a
+            className="header-saved"
+            href="#/minha-agenda"
+            aria-label={`Minha agenda: ${favoriteCount} ${
+              favoriteCount === 1 ? "evento salvo" : "eventos salvos"
+            }`}
+          >
+            <span className="header-saved__star" aria-hidden="true">
+              ★
+            </span>
+            <span className="header-saved__count" key={favoriteCount}>
+              {favoriteCount}
+            </span>
+          </a>
           <ThemeSwitcher />
           <button type="button" className="header-auth" onClick={onToggleAuth}>
             <RollingText hover={isAuthenticated ? "Até logo" : "Sua conta"}>

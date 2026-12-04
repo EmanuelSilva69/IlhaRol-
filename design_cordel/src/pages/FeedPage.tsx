@@ -1,12 +1,22 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 
+import Reveal from "../components/editorial/Reveal";
 import Photo from "../components/editorial/Photo";
 import MapThemePicker from "../components/MapThemePicker";
+import CultureEmblem, {
+  emblemForCategory,
+} from "../components/svg/CultureEmblems";
 import ScrambleMeta from "../components/typography/ScrambleMeta";
-import { SAO_LUIS_NEIGHBORHOODS } from "../data/mockEvents";
+import { neighborhoodOptions } from "../data/mockEvents";
+import { CATEGORY_OPTIONS, categoryShortLabel } from "../lib/categories";
+import {
+  matchesPeriod,
+  weekendWindowLabel,
+  type EventPeriod,
+} from "../lib/dateFilters";
 import { eventPhoto } from "../lib/eventMedia";
 import { normalizeCategory } from "../lib/map";
-import { categoryLabel } from "../lib/categories";
+import { usePulse } from "../lib/usePulse";
 import { useSiteTheme } from "../theme/ThemeContext";
 import type { CulturalEvent, MapTheme } from "../types/event";
 
@@ -19,16 +29,10 @@ interface FeedPageProps {
 
 const CHIPS: Array<{ value: string; label: string }> = [
   { value: "TODAS", label: "Todas" },
-  { value: "bumba", label: "Bumba" },
-  { value: "musica", label: "Música" },
-  { value: "teatro", label: "Teatro" },
-  { value: "gastronomia", label: "Gastronomia" },
-  { value: "museu", label: "Museus" },
-  { value: "tambor", label: "Tambor" },
-  { value: "samba", label: "Samba" },
-  { value: "orla", label: "Orla" },
-  { value: "feirinha", label: "Feirinha" },
-  { value: "cinema", label: "Cinema" },
+  ...CATEGORY_OPTIONS.map((option) => ({
+    value: option.value,
+    label: option.short,
+  })),
 ];
 
 const MONTHS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
@@ -62,6 +66,7 @@ function prettyDate(isoDate: string) {
 export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
   const { mapTheme } = useSiteTheme();
   const [theme, setTheme] = useState<MapTheme>(mapTheme);
+  const { pulseId, pulse } = usePulse();
 
   // O basemap acompanha a skin escolhida no header.
   useEffect(() => {
@@ -71,10 +76,14 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedNeighborhood, setSelectedNeighborhood] = useState("TODOS");
   const [selectedCategory, setSelectedCategory] = useState("TODAS");
-  const [selectedPeriod, setSelectedPeriod] = useState("TODOS");
+  const [selectedPeriod, setSelectedPeriod] = useState<EventPeriod>("TODOS");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<"lista" | "mapa">("lista");
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Bairros vêm dos eventos carregados: um bairro novo entra no filtro sem
+  // edição manual, e o select nunca oferece uma opção que retorna vazio.
+  const neighborhoods = useMemo(() => neighborhoodOptions(events), [events]);
 
   const activeFilterCount = [
     selectedNeighborhood !== "TODOS",
@@ -97,17 +106,11 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
         selectedCategory === "TODAS" ||
         normalizeCategory(event.category) === selectedCategory;
 
-      const matchesPeriod =
-        selectedPeriod === "TODOS" ||
-        (selectedPeriod === "FIM_DE_SEMANA" &&
-          (event.date === "2026-11-21" ||
-            event.date === "2026-11-22" ||
-            event.date === "2026-11-28" ||
-            event.date === "2026-11-29")) ||
-        (selectedPeriod === "PASSADOS" && event.status === "REALIZADO");
-
       return (
-        matchesQuery && matchesNeighborhood && matchesCategory && matchesPeriod
+        matchesQuery &&
+        matchesNeighborhood &&
+        matchesCategory &&
+        matchesPeriod(event, selectedPeriod)
       );
     });
   }, [
@@ -123,6 +126,15 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
     setSelectedNeighborhood("TODOS");
     setSelectedCategory("TODAS");
     setSelectedPeriod("TODOS");
+  };
+
+  const handleFavorite = (eventId: string) => {
+    pulse(eventId);
+    onToggleFavorite(eventId);
+  };
+
+  const openFromMap = (eventId: string) => {
+    window.location.hash = `#/evento/${eventId}`;
   };
 
   return (
@@ -162,7 +174,7 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
           className="feed-select feed-select--bar"
         >
           <option value="TODOS">Todos os bairros</option>
-          {SAO_LUIS_NEIGHBORHOODS.map((bairro) => (
+          {neighborhoods.map((bairro) => (
             <option key={bairro} value={bairro}>
               {bairro}
             </option>
@@ -175,11 +187,13 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
         <select
           id="filter-period"
           value={selectedPeriod}
-          onChange={(event) => setSelectedPeriod(event.target.value)}
+          onChange={(event) =>
+            setSelectedPeriod(event.target.value as EventPeriod)
+          }
           className="feed-select feed-select--bar"
         >
           <option value="TODOS">Qualquer data</option>
-          <option value="FIM_DE_SEMANA">Este fim de semana</option>
+          <option value="FIM_DE_SEMANA">{weekendWindowLabel()}</option>
           <option value="PASSADOS">Já realizados</option>
         </select>
 
@@ -216,7 +230,7 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
             className="feed-select"
           >
             <option value="TODOS">Todos os bairros</option>
-            {SAO_LUIS_NEIGHBORHOODS.map((bairro) => (
+            {neighborhoods.map((bairro) => (
               <option key={bairro} value={bairro}>
                 {bairro}
               </option>
@@ -241,11 +255,13 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
           <select
             id="filter-period-mobile"
             value={selectedPeriod}
-            onChange={(event) => setSelectedPeriod(event.target.value)}
+            onChange={(event) =>
+              setSelectedPeriod(event.target.value as EventPeriod)
+            }
             className="feed-select"
           >
             <option value="TODOS">Qualquer data</option>
-            <option value="FIM_DE_SEMANA">Este fim de semana</option>
+            <option value="FIM_DE_SEMANA">{weekendWindowLabel()}</option>
             <option value="PASSADOS">Já realizados</option>
           </select>
 
@@ -281,19 +297,27 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
       </div>
 
       <div className="feed-chips" role="group" aria-label="Categorias culturais">
-        {CHIPS.map((chip) => (
-          <button
-            key={chip.value}
-            type="button"
-            aria-pressed={selectedCategory === chip.value}
-            onClick={() => setSelectedCategory(chip.value)}
-            className={`feed-chip ${
-              selectedCategory === chip.value ? "is-active" : ""
-            }`}
-          >
-            {chip.label}
-          </button>
-        ))}
+        {CHIPS.map((chip) => {
+          const isActive = selectedCategory === chip.value;
+          return (
+            <button
+              key={chip.value}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => setSelectedCategory(chip.value)}
+              className={`feed-chip ${isActive ? "is-active" : ""}`}
+            >
+              {chip.value === "TODAS" ? null : (
+                <CultureEmblem
+                  variant={emblemForCategory(chip.value)}
+                  size="sm"
+                  active={isActive}
+                />
+              )}
+              {chip.label}
+            </button>
+          );
+        })}
       </div>
 
       <div
@@ -308,6 +332,12 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
               {filteredEvents.length === 1 ? "evento" : "eventos"}
             </h2>
             <span className="feed-list-order">Por data mais próxima</span>
+            <span className="sr-only" role="status" aria-live="polite">
+              {filteredEvents.length}{" "}
+              {filteredEvents.length === 1
+                ? "evento encontrado"
+                : "eventos encontrados"}
+            </span>
           </div>
 
           {filteredEvents.length === 0 ? (
@@ -319,11 +349,12 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
               </button>
             </div>
           ) : (
-            <div className="feed-grid">
+            <Reveal className="feed-grid" stagger={45}>
               {filteredEvents.map((event, index) => {
                 const photo = eventPhoto(event);
                 const date = dateParts(event.date);
                 const isCancelled = event.status === "CANCELADO";
+                const isPulsing = pulseId === event.id;
 
                 return (
                   <article
@@ -358,7 +389,13 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
 
                     <div className="feed-card2__body">
                       <p className="feed-card2__meta">
-                        <span>{categoryLabel(event.category)}</span>
+                        <span className="feed-card2__cat">
+                          <CultureEmblem
+                            variant={emblemForCategory(event.category)}
+                            size="sm"
+                          />
+                          {categoryShortLabel(event.category)}
+                        </span>
                         <span>{event.neighborhood}</span>
                         {event.status !== "ATIVO" && !isCancelled ? (
                           <span className="feed-status is-done">
@@ -391,11 +428,11 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
                         </a>
                         <button
                           type="button"
-                          onClick={() => onToggleFavorite(event.id)}
+                          onClick={() => handleFavorite(event.id)}
                           aria-pressed={event.isFavorite}
                           className={`feed-card2__save ${
                             event.isFavorite ? "is-saved" : ""
-                          }`}
+                          } ${isPulsing ? "is-pulsing" : ""}`}
                         >
                           {event.isFavorite ? "Salvo na agenda" : "Salvar"}
                         </button>
@@ -404,16 +441,21 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
                   </article>
                 );
               })}
-            </div>
+            </Reveal>
           )}
         </section>
 
         <aside id="mapa" className="feed-map-col" aria-label="Mapa dos rolês">
           <div className="feed-map-head">
             <h2>Mapa dos rolês</h2>
-            <span className="feed-map-count">
-              {filteredEvents.length} pinos
-            </span>
+            <div className="feed-map-head__side">
+              <span className="feed-map-count">
+                {filteredEvents.length} pinos
+              </span>
+              <a className="feed-map-expand" href="#/mapa">
+                Tela cheia
+              </a>
+            </div>
           </div>
 
           <div className="feed-map-frame">
@@ -428,6 +470,7 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
                 events={filteredEvents}
                 theme={theme}
                 activeEventId={activeId}
+                onSelectEvent={openFromMap}
               />
             </Suspense>
             <p className="feed-map-stamp">

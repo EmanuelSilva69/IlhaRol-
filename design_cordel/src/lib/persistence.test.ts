@@ -62,4 +62,28 @@ describe("persistência versionada", () => {
     );
     expect(loadAppState(fallback)).toEqual(fallback);
   });
+
+  it("acrescenta eventos novos da semente sem perder marcações antigas", () => {
+    const fallback = makeState();
+    const savedFirst = {
+      ...fallback.events[0],
+      isFavorite: !fallback.events[0].isFavorite,
+    };
+
+    window.localStorage.setItem(
+      APP_STATE_KEY,
+      JSON.stringify({
+        ...fallback,
+        events: [savedFirst],
+      }),
+    );
+
+    const loaded = loadAppState(fallback);
+
+    expect(loaded.events).toHaveLength(fallback.events.length);
+    expect(loaded.events[0].isFavorite).toBe(savedFirst.isFavorite);
+    expect(new Set(loaded.events.map((event) => event.id)).size).toBe(
+      fallback.events.length,
+    );
+  });
 });

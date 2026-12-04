@@ -1,6 +1,10 @@
+import { useEffect, useRef, useState } from "react";
+
 import Photo from "../components/editorial/Photo";
+import Reveal from "../components/editorial/Reveal";
 import { eventPhoto } from "../lib/eventMedia";
 import { categoryLabel } from "../lib/categories";
+import { usePulse } from "../lib/usePulse";
 import type { CulturalEvent, UserNotification } from "../types/event";
 
 interface AgendaPageProps {
@@ -32,6 +36,38 @@ export function AgendaPage({
   const favoriteEvents = events
     .filter((event) => event.isFavorite)
     .sort((a, b) => a.date.localeCompare(b.date));
+  const { pulseId, pulse } = usePulse();
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const removeTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (removeTimer.current) {
+        window.clearTimeout(removeTimer.current);
+      }
+    },
+    [],
+  );
+
+  // O pulso só é percebido se a linha sobreviver ao clique: marcamos, animamos
+  // a saída e aí sim removemos do estado (que persiste no localStorage).
+  const handleRemove = (eventId: string) => {
+    if (removingId === eventId) {
+      return;
+    }
+
+    pulse(eventId);
+    setRemovingId(eventId);
+
+    if (removeTimer.current) {
+      window.clearTimeout(removeTimer.current);
+    }
+
+    removeTimer.current = window.setTimeout(() => {
+      onToggleFavorite(eventId);
+      setRemovingId(null);
+    }, 280);
+  };
 
   const unreadAlerts = notifications.filter(
     (notification) => !notification.read,
@@ -79,7 +115,7 @@ export function AgendaPage({
               </a>
             </div>
           ) : (
-            <ol className="agenda-list">
+            <Reveal as="ol" className="agenda-list" stagger={40}>
               {favoriteEvents.map((event) => {
                 const date = dateParts(event.date);
                 const photo = eventPhoto(event);
@@ -88,7 +124,9 @@ export function AgendaPage({
                 return (
                   <li
                     key={event.id}
-                    className={`agenda-row ${isCancelled ? "is-cancelled" : ""}`}
+                    className={`agenda-row ${
+                      isCancelled ? "is-cancelled" : ""
+                    } ${removingId === event.id ? "is-removing" : ""}`}
                   >
                     <div className="agenda-date" aria-hidden="true">
                       <strong>{date.day}</strong>
@@ -129,7 +167,10 @@ export function AgendaPage({
                         <a href={`#/evento/${event.id}`}>Ver detalhes →</a>
                         <button
                           type="button"
-                          onClick={() => onToggleFavorite(event.id)}
+                          onClick={() => handleRemove(event.id)}
+                          className={
+                            pulseId === event.id ? "is-pulsing" : undefined
+                          }
                         >
                           Remover da agenda
                         </button>
@@ -138,7 +179,7 @@ export function AgendaPage({
                   </li>
                 );
               })}
-            </ol>
+            </Reveal>
           )}
         </section>
 

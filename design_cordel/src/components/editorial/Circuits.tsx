@@ -36,7 +36,7 @@ export function Circuits() {
         </div>
 
         <div className="circuits-foot">
-          <a className="btn-primary" href="#/feed">
+          <a className="btn-primary" href="#/mapa">
             Ver todos no mapa <span aria-hidden="true">↗</span>
           </a>
         </div>

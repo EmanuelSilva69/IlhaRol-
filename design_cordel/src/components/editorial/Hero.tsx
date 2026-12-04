@@ -33,6 +33,9 @@ export function Hero() {
               <RollingText hover="Ver a agenda">Explorar a ilha</RollingText>
               <span aria-hidden="true">↗</span>
             </a>
+            <a className="hero-map-link" href="#/mapa">
+              Ver mapa
+            </a>
             <IslandStampSvg />
           </div>
         </div>
