@@ -7,7 +7,6 @@ import type { CulturalEvent } from "../types/event";
 
 interface EventDetailsPageProps {
   event: CulturalEvent | undefined;
-  allEvents: CulturalEvent[];
   onToggleFavorite: (eventId: string) => void;
   onAddReview: (
     eventId: string,
@@ -26,7 +25,6 @@ interface EventDetailsPageProps {
 
 export function EventDetailsPage({
   event,
-  allEvents,
   onToggleFavorite,
   onAddReview,
   onReport,
@@ -45,7 +43,6 @@ export function EventDetailsPage({
   const [reportSubmitted, setReportSubmitted] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
-  const [simulateNotFound, setSimulateNotFound] = useState(false);
   const [ratingFlash, setRatingFlash] = useState(0);
 
   useEffect(() => {
@@ -57,7 +54,7 @@ export function EventDetailsPage({
     return () => window.clearTimeout(timer);
   }, [ratingFlash]);
 
-  if (!event || simulateNotFound) {
+  if (!event) {
     return (
       <div className="space-y-6">
         <RfBadge
@@ -73,31 +70,19 @@ export function EventDetailsPage({
           role="alert"
           className="border-2 border-black bg-red-50 p-8 text-center"
         >
-          <p className="text-xs font-black uppercase tracking-widest text-red-900">
-            HTTP 404 Not Found · Contrato REST Padronizado (RNF04)
-          </p>
           <h2 className="mt-2 text-2xl font-black uppercase text-black">
-            Ops! Evento não encontrado
+            Evento não encontrado
           </h2>
           <p className="mt-2 text-xs text-neutral-700">
             O identificador consultado não corresponde a nenhuma publicação ativa,
             realizada ou cancelada no IlhaRolê.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            {simulateNotFound && (
-              <button
-                type="button"
-                onClick={() => setSimulateNotFound(false)}
-                className="cursor-pointer border-2 border-black bg-white px-4 py-2 text-xs font-black uppercase text-black"
-              >
-                Voltar para a ficha do evento
-              </button>
-            )}
             <a
               href="#/feed"
               className="border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white"
             >
-              Voltar ao Feed de Eventos
+              Voltar ao feed de eventos
             </a>
           </div>
         </div>
@@ -111,7 +96,7 @@ export function EventDetailsPage({
       navigator.clipboard.writeText(publicCanonicalUrl).catch(() => undefined);
     }
     setShareFeedback(
-      `Link público copiado (sem tokens privados — RF13): ${publicCanonicalUrl}`,
+      `Link público copiado (sem tokens privados): ${publicCanonicalUrl}`,
     );
   };
 
@@ -133,7 +118,7 @@ export function EventDetailsPage({
       await onAddReview(event.id, rating, comment.trim());
       setComment("");
       setReviewFeedback(
-        "Avaliação registrada com sucesso! (RF06 — limite de 1 avaliação por usuário/evento respeitado).",
+        "Avaliação registrada com sucesso!.",
       );
     } catch (error) {
       setReviewError(true);
@@ -189,37 +174,8 @@ export function EventDetailsPage({
         rfs={["RF04", "RF05", "RF06", "RF13", "RF14"]}
         rnfs={["RNF04", "RNF05", "RNF06"]}
         userStories={["US03", "US04", "US06", "US08"]}
-        description="Exibe as informações completas do evento selecionado, alerta visual para eventos CANCELADOS, mapa Leaflet focado na coordenada exata, compartilhamento de link canônico (RF13), módulo de avaliações exclusivo para eventos REALIZADOS (RF06) e modal de denúncia para moderação (RF14)."
+        description="Exibe as informações completas do evento selecionado, alerta visual para eventos CANCELADOS, mapa Leaflet focado na coordenada exata, compartilhamento de link canônico, módulo de avaliações exclusivo para eventos REALIZADOS e modal de denúncia para moderação."
       />
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-black bg-neutral-100 p-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-black uppercase">
-            Alternar evento de demonstração:
-          </span>
-          {allEvents.map((item) => (
-            <a
-              key={item.id}
-              href={`#/evento/${item.id}`}
-              className={`border border-black px-2 py-1 text-[11px] font-bold uppercase ${
-                item.id === event.id
-                  ? "bg-black text-white"
-                  : "bg-white text-black hover:bg-neutral-200"
-              }`}
-            >
-              {item.title.slice(0, 22)}... ({item.status})
-            </a>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setSimulateNotFound(true)}
-          className="cursor-pointer border border-black bg-red-100 px-2.5 py-1 text-[11px] font-black uppercase text-red-950 hover:bg-red-200"
-        >
-          Simular Erro 404 (RF04)
-        </button>
-      </div>
 
       {event.status === "CANCELADO" && (
         <div
@@ -227,11 +183,11 @@ export function EventDetailsPage({
           className="border-2 border-black bg-red-200 p-4 text-red-950"
         >
           <p className="text-sm font-black uppercase">
-            ⚠ Publicação com status: EVENTO CANCELADO PELO ORGANIZADOR (RF04 / RF07)
+            ⚠ Publicação com status: EVENTO CANCELADO PELO ORGANIZADOR
           </p>
           <p className="mt-1 text-xs">
             Este evento foi cancelado, mas sua ficha permanece disponível para
-            consulta dos usuários que o haviam salvo na agenda pessoal (RF11).
+            consulta dos usuários que o haviam salvo na agenda pessoal.
           </p>
         </div>
       )}
@@ -307,8 +263,8 @@ export function EventDetailsPage({
                 }`}
               >
                 {event.isFavorite
-                  ? "★ Salvo na Minha Agenda (RF05)"
-                  : "☆ Tenho Interesse / Salvar (RF05)"}
+                  ? "★ Salvo na Minha Agenda"
+                  : "☆ Tenho Interesse / Salvar"}
               </button>
 
               <button
@@ -316,7 +272,7 @@ export function EventDetailsPage({
                 onClick={handleShare}
                 className="cursor-pointer border-2 border-black bg-white px-4 py-2 text-xs font-black uppercase text-black hover:bg-neutral-100"
               >
-                Compartilhar Link (RF13)
+                Compartilhar Link
               </button>
 
               <button
@@ -327,7 +283,7 @@ export function EventDetailsPage({
                 }}
                 className="cursor-pointer border-2 border-black bg-red-100 px-4 py-2 text-xs font-black uppercase text-red-950 hover:bg-red-200"
               >
-                Denunciar Conteúdo (RF14)
+                Denunciar Conteúdo
               </button>
             </div>
 
@@ -349,7 +305,7 @@ export function EventDetailsPage({
             />
             <div>
               <h2 className="mb-1 text-xs font-black uppercase">
-                Localização no Mapa Interativo (RF04 · Leaflet)
+                Localização no Mapa Interativo
               </h2>
               <EventMap
                 events={[event]}
@@ -368,7 +324,7 @@ export function EventDetailsPage({
         >
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-black uppercase">
-              Registrar Denúncia para Moderação (RF14)
+              Registrar Denúncia para Moderação
             </h2>
             <button
               type="button"
@@ -379,9 +335,9 @@ export function EventDetailsPage({
             </button>
           </div>
           <p className="mt-1 text-xs text-neutral-700">
-            Critério de aceite do RF14: a denúncia é enviada para a moderação sem
-            expor publicamente a identidade do denunciante e sem remover o
-            conteúdo automaticamente antes da análise.
+            A denúncia é enviada para a moderação sem expor publicamente a
+            identidade do denunciante e sem remover o conteúdo automaticamente
+            antes da análise.
           </p>
 
           {reportSubmitted ? (
@@ -514,7 +470,7 @@ export function EventDetailsPage({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-3">
           <div>
             <h2 className="text-sm font-black uppercase">
-              Avaliações e Comentários Pós-Evento (RF06 · US06)
+              Avaliações e Comentários Pós-Evento
             </h2>
             <p className="text-xs text-neutral-600">
               Regra de negócio: avaliações (nota inteira de 1 a 5) são permitidas
@@ -536,7 +492,7 @@ export function EventDetailsPage({
             role="note"
             className="mt-4 border-2 border-dashed border-black bg-neutral-100 p-4 text-xs"
           >
-            <strong>Formulário de avaliação bloqueado (Critério de Aceite RF06):</strong>{" "}
+            <strong>Formulário de avaliação bloqueado:</strong>{" "}
             Este evento está com situação <strong>{event.status}</strong>. O
             sistema bloqueia notas e comentários em eventos com data futura ou
             cancelados. Acesse o evento{" "}
@@ -624,7 +580,7 @@ export function EventDetailsPage({
             >
               {isSubmittingReview
                 ? "Publicando..."
-                : "Publicar Avaliação (RF06)"}
+                : "Publicar Avaliação"}
             </button>
 
             {reviewFeedback && (

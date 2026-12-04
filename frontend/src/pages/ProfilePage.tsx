@@ -187,7 +187,7 @@ export function ProfilePage({
         bio: form.bio.trim(),
         interests: form.interests,
       });
-      setToast("Perfil atualizado com sucesso (RF01b).");
+      setToast("Perfil atualizado com sucesso.");
     } catch (error) {
       setToast(
         error instanceof Error
@@ -233,7 +233,7 @@ export function ProfilePage({
     try {
       await onChangePassword(passwordForm.current, passwordForm.next);
       setPasswordFeedback(
-        "Senha alterada com sucesso. Em produção, a API invalidaria os tokens JWT antigos (RNF03).",
+        "Senha alterada com sucesso. Em produção, a API invalidaria os tokens JWT antigos.",
       );
       setPasswordForm({ current: "", next: "", confirm: "" });
     } catch (error) {
@@ -399,7 +399,7 @@ export function ProfilePage({
           {activeTab === "dados" && (
             <div>
               <SectionHeader
-                title="Dados do perfil (RF01b)"
+                title="Dados do perfil"
                 description="O usuário só edita o próprio perfil. Nome, bairro e interesses alimentam a seleção de eventos e alertas."
               />
 
@@ -538,7 +538,7 @@ export function ProfilePage({
                     disabled={isSavingProfile}
                     className="cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {isSavingProfile ? "Salvando..." : "Salvar alterações (RF01b)"}
+                    {isSavingProfile ? "Salvando..." : "Salvar alterações"}
                   </button>
                   <button
                     type="button"
@@ -563,7 +563,7 @@ export function ProfilePage({
             <div>
               <SectionHeader
                 title={`Minha agenda (${favoriteEvents.length})`}
-                description="Eventos marcados com “Tenho interesse”, em ordem cronológica (RF05 / RF10)."
+                description="Eventos marcados com “Tenho interesse”, em ordem cronológica."
               />
 
               {favoriteEvents.length === 0 ? (
@@ -624,7 +624,7 @@ export function ProfilePage({
             <div>
               <SectionHeader
                 title={`Minhas avaliações (${myReviews.length})`}
-                description="Notas e comentários que você registrou em eventos já realizados (RF06)."
+                description="Notas e comentários que você registrou em eventos já realizados."
               />
 
               {myReviews.length === 0 ? (
@@ -669,7 +669,7 @@ export function ProfilePage({
             <div>
               <SectionHeader
                 title={`Meus eventos (${myEvents.length})`}
-                description="Publicações vinculadas ao seu perfil de produtor. A edição e o cancelamento ficam na área do organizador (RF02 / RF07)."
+                description="Publicações vinculadas ao seu perfil de produtor. A edição e o cancelamento ficam na área do organizador."
               />
 
               {myEvents.length === 0 ? (
@@ -729,7 +729,7 @@ export function ProfilePage({
             <div>
               <SectionHeader
                 title={`Notificações & alertas (${unreadAlerts.length} não lidas)`}
-                description="Ative ou desative separadamente cada tipo de aviso. As preferências são consultadas antes de qualquer disparo (RF08 / RF11 / RF12)."
+                description="Ative ou desative separadamente cada tipo de aviso. As preferências são consultadas antes de qualquer disparo."
               />
 
               <div className="mt-4 space-y-2">
@@ -737,14 +737,14 @@ export function ProfilePage({
                   id="pref-new-events"
                   checked={profile.notificationPreferences.newEvents}
                   onChange={() => handlePreferenceToggle("newEvents")}
-                  title="Novos eventos compatíveis (RF08)"
+                  title="Novos eventos compatíveis"
                   description="Avisos de eventos no seu bairro ou nas categorias de interesse."
                 />
                 <PreferenceToggle
                   id="pref-event-changes"
                   checked={profile.notificationPreferences.eventChanges}
                   onChange={() => handlePreferenceToggle("eventChanges")}
-                  title="Alterações e cancelamentos (RF11)"
+                  title="Alterações e cancelamentos"
                   description="Avisos sobre eventos que você salvou na agenda."
                 />
                 <PreferenceToggle
@@ -806,7 +806,7 @@ export function ProfilePage({
                           href={`#/evento/${notification.eventId}`}
                           className="mt-1.5 inline-block text-[11px] font-black underline"
                         >
-                          Abrir detalhes (RF08 / RF11)
+                          Abrir detalhes
                         </a>
                       </article>
                     ))}
@@ -820,7 +820,7 @@ export function ProfilePage({
             <div>
               <SectionHeader
                 title={`Minhas denúncias (${reports.length})`}
-                description="Registros enviados para moderação. Sua identidade não é exibida publicamente e o conteúdo permanece visível até a análise (RF14)."
+                description="Registros enviados para moderação. Sua identidade não é exibida publicamente e o conteúdo permanece visível até a análise."
               />
 
               {reports.length === 0 ? (
@@ -880,7 +880,7 @@ export function ProfilePage({
             <div>
               <SectionHeader
                 title="Segurança e privacidade"
-                description="Sessão simulada com JWT, alteração de senha e resumo dos dados pessoais armazenados neste protótipo."
+                description="Sessão, alteração de senha e resumo dos dados pessoais armazenados na sua conta."
               />
 
               <section className="mt-4 border-2 border-black bg-neutral-50 p-4">
@@ -918,7 +918,7 @@ export function ProfilePage({
                 className="mt-4 border-2 border-black p-4"
               >
                 <h3 className="text-xs font-black uppercase">
-                  Alterar senha (RNF03)
+                  Alterar senha
                 </h3>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   <div>

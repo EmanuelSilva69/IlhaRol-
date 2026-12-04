@@ -37,7 +37,7 @@ describe("LoginPage", () => {
         target: { value: "demo1234" },
       },
     );
-    fireEvent.click(screen.getByRole("button", { name: /entrar \(rf01a\)/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^entrar$/i }));
 
     await waitFor(() => {
       expect(apiLogin).toHaveBeenCalledWith(
@@ -52,7 +52,7 @@ describe("LoginPage", () => {
     render(<LoginPage onLogin={vi.fn()} />);
 
     fireEvent.click(
-      screen.getByRole("button", { name: /preencher conta demo/i }),
+      screen.getByRole("button", { name: /usar conta de demonstração/i }),
     );
 
     expect(

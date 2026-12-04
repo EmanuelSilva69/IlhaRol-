@@ -495,7 +495,6 @@ function App() {
       page = (
         <EventDetailsPage
           event={events.find((event) => event.id === eventId)}
-          allEvents={events}
           onToggleFavorite={handleToggleFavorite}
           onAddReview={handleAddReview}
           onReport={handleAddReport}
@@ -557,7 +556,7 @@ function App() {
   }
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="page-shell min-h-screen">
       <Navbar
         currentHash={hash}
         favoritesCount={favoritesCount}

@@ -1,12 +1,47 @@
 # IlhaRolê — Front-end
 
-Wireframe em React 19 + Vite + Tailwind CSS 4.
+React 19 + Vite + Tailwind CSS 4, com a identidade visual **Xilogravura /
+Cordel**: papel, tinta preta e vermelho de cordel.
 
 ## Estado do protótipo
 
 O front-end é um protótipo navegável com seis telas principais: feed/mapa, detalhes do evento, login/cadastro, minha agenda, área do organizador e perfil. Quando a API está disponível, feed, autenticação, perfil, favoritos, avaliações e denúncias são persistidos no PostgreSQL; se ela estiver indisponível, os dados mockados de `src/data/` mantêm o protótipo funcionando.
 
 A tela de perfil funciona como uma central do usuário: dados pessoais, interesses culturais, preferências de alerta, agenda, avaliações, eventos publicados, denúncias e segurança. O perfil é persistido no `localStorage`; favoritos, avaliações e denúncias vivem em memória no protótipo.
+
+## Identidade visual — Cordel
+
+A camada visual fica em dois arquivos:
+
+| Arquivo | Papel |
+| --- | --- |
+| `src/styles/tokens.css` | Paleta, fontes, raio, sombra e os modos `cordel` e `tinta` |
+| `src/styles/cordel.css` | Base global, cabeçalho, rodapé, tipografia e tradução dos utilitários Tailwind |
+
+| Token | Cordel (padrão) | Tinta |
+| --- | --- | --- |
+| Fundo | `#F2E8D4` | `#14100D` |
+| Texto | `#17110D` | `#F2E8D4` |
+| Acento | `#A3261B` | `#E05A3F` |
+
+As fontes são **Anton** (títulos), **Bitter** (texto) e **IBM Plex Mono**
+(micro-labels funcionais). Cantos são retos e as sombras são sólidas, como
+impressão.
+
+O seletor de tema fica no cabeçalho (`src/components/ThemeSwitcher.tsx`), usa
+`src/theme/ThemeContext.tsx` e salva a escolha em `localStorage`
+(`ilharole:site-theme`). O modo escolhido define o tema inicial do mapa. A
+preferência é aplicada antes da primeira pintura pelo script em `index.html`.
+
+Os requisitos de avaliação (TELA/RF/US) não aparecem mais na interface; o
+componente `RfBadge` foi mantido apenas como compatibilidade e não renderiza
+nada.
+
+| Feed no desktop | Feed no mobile |
+| --- | --- |
+| ![Feed Cordel no desktop](docs/feed-desktop.png) | ![Feed Cordel no mobile](docs/feed-mobile.png) |
+
+![Feed no modo Tinta](docs/feed-tinta.png)
 
 ## Executar
 
@@ -69,8 +104,8 @@ mockados de `src/data/`. Conta de demonstração:
 produtor@example.com / demo1234
 ```
 
-O botão “Preencher conta demo” na tela de login facilita o teste. Depois do
-login, o feed recarrega com os favoritos reais do usuário.
+O botão “Usar conta de demonstração” na tela de login facilita o teste. Depois
+do login, o feed recarrega com os favoritos reais do usuário.
 
 ## EventMap
 
@@ -125,7 +160,7 @@ A atribuição ao OpenStreetMap e ao CARTO é exibida pelo controle do Leaflet. 
 
 ### Chave da CARTO
 
-A chave fica em `devops/.env` como `CARTO_API_KEY` e é repassada ao Vite como `VITE_CARTO_API_KEY` pelo `devops/docker-compose.yml`. O código acrescenta `?key=...` às URLs dos tiles quando a variável existe.
+A chave fica em `devops/.env` como `CARTO_API_KEY` e é repassada ao Vite como `VITE_CARTO_API_KEY` pelo `devops/docker-compose.yml`. O código acrescenta `?key=...` às URLs dos tiles quando a variável existe; sem ela, usa a chave pública de fallback definida em `src/lib/map.ts` para o mapa continuar funcionando no `npm run dev`.
 
 Como variáveis `VITE_*` são embutidas no bundle do navegador, a chave é visível para quem acessa o site. Restrinja os domínios permitidos no painel da CARTO e não use essa chave para operações sensíveis. O arquivo `devops/.env` é ignorado pelo Git.
 
@@ -166,10 +201,12 @@ O título e a categoria são escapados antes de entrar no HTML e expostos em `ar
 ```text
 src/
 ├── assets/markers/   # SVGs animados por categoria
-├── components/       # EventMap, Navbar, Toast, RfBadge e Footer
+├── components/       # EventMap, Navbar, ThemeSwitcher, Toast e Footer
 ├── data/             # eventos, notificações e perfil mockados
 ├── lib/              # helpers puros (categorias, temas, marcadores)
 ├── pages/            # Feed, Detalhes, Login, Agenda, Organizador e Perfil
+├── styles/           # tokens.css e cordel.css
+├── theme/            # ThemeContext (cordel/tinta + localStorage)
 ├── test/             # configuração do Vitest
 ├── types/            # tipos de evento, perfil e notificações
 ├── App.tsx           # rotas por hash e estado principal

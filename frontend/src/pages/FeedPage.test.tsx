@@ -43,7 +43,7 @@ describe("FeedPage", () => {
     );
   });
 
-  it("exibe aviso de modo offline e permite tentar novamente quando eventsStatus é error", () => {
+  it("exibe aviso de falta de conexão e permite tentar novamente quando eventsStatus é error", () => {
     const onRetry = vi.fn();
     render(
       <FeedPage
@@ -54,7 +54,7 @@ describe("FeedPage", () => {
       />,
     );
 
-    expect(screen.getByText(/modo offline \/ demonstração/i)).toBeInTheDocument();
+    expect(screen.getByText(/sem conexão com a api/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /tentar novamente/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });

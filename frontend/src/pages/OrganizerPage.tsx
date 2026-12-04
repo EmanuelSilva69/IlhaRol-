@@ -217,17 +217,17 @@ export function OrganizerPage({
     setLocation("");
     setBannerUrl("");
     setFeedback(
-      "Evento publicado com sucesso e vinculado ao seu perfil de organizador (RF02).",
+      "Evento publicado com sucesso e vinculado ao seu perfil de organizador.",
     );
-    setToast("Evento publicado com sucesso (RF02)");
+    setToast("Evento publicado com sucesso");
   };
 
   const handleCancel = (eventId: string) => {
     onCancelEvent(eventId);
     setEventFeedback(
-      "Publicação marcada como CANCELADA. A ficha continua disponível e os usuários que favoritaram recebem aviso (RF07 / RF11).",
+      "Publicação marcada como CANCELADA. A ficha continua disponível e os usuários que favoritaram recebem aviso.",
     );
-    setToast("Publicação cancelada (RF07 / RF11)");
+    setToast("Publicação cancelada");
   };
 
   const openCancelDialog = (
@@ -275,7 +275,7 @@ export function OrganizerPage({
         <section className="border-2 border-black bg-white p-5">
           <div className="border-b border-black pb-2">
             <h2 className="text-sm font-black uppercase tracking-wide">
-              Publicar novo evento (RF02)
+              Publicar novo evento
             </h2>
             <p className="mt-1 text-xs text-neutral-600">
               Todos os campos abaixo compõem a publicação exibida no feed e no
@@ -472,7 +472,7 @@ export function OrganizerPage({
               type="submit"
               className="w-full cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white hover:bg-neutral-800"
             >
-              {isPublishing ? "Publicando..." : "Publicar evento (RF02)"}
+              {isPublishing ? "Publicando..." : "Publicar evento"}
             </button>
           </form>
 
@@ -499,8 +499,7 @@ export function OrganizerPage({
                   {eventsStatus === "ready" && ` (${myEvents.length})`}
                 </h2>
                 <p className="text-xs text-neutral-600">
-                  Somente o criador pode editar ou cancelar os próprios eventos
-                  (RF07).
+                  Somente o criador pode editar ou cancelar os próprios eventos.
                 </p>
               </div>
               <span className="border border-black bg-amber-200 px-2 py-0.5 text-[10px] font-black uppercase">
@@ -590,12 +589,12 @@ export function OrganizerPage({
                           type="button"
                           onClick={() =>
                             setEventFeedback(
-                              `Edição simulada de “${event.title}”. A alteração de data, horário ou local dispara aviso aos favoritos (RF07 / RF11).`,
+                              `Edição simulada de “${event.title}”. A alteração de data, horário ou local dispara aviso aos favoritos.`,
                             )
                           }
                           className="cursor-pointer border border-black bg-white px-2 py-1 text-[10px] font-black uppercase hover:bg-neutral-100"
                         >
-                          Editar (RF07)
+                          Editar
                         </button>
                         <button
                           type="button"
@@ -607,7 +606,7 @@ export function OrganizerPage({
                           }}
                           className="cursor-pointer border border-black bg-red-100 px-2 py-1 text-[10px] font-black uppercase text-red-950 hover:bg-red-200 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
                         >
-                          {isCancelled ? "Cancelado" : "Cancelar (RF07)"}
+                          {isCancelled ? "Cancelado" : "Cancelar"}
                         </button>
                       </div>
                     </article>
@@ -628,7 +627,7 @@ export function OrganizerPage({
 
           <div className="border-2 border-dashed border-black p-4 text-xs text-neutral-700">
             <h2 className="text-xs font-black uppercase text-black">
-              Avisos automáticos (RF11)
+              Avisos automáticos
             </h2>
             <p className="mt-2">
               Ao alterar data, horário ou local, ou ao cancelar uma publicação,

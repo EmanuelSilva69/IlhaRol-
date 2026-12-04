@@ -95,9 +95,12 @@ const CATEGORY_ALIASES: Record<string, EventCategory> = {
   "festival audiovisual": "cinema",
 };
 
-const CARTO_API_KEY = import.meta.env.VITE_CARTO_API_KEY as
-  | string
-  | undefined;
+// Chave pública de basemap raster. Pode ser trocada por VITE_CARTO_API_KEY
+// (o Docker Compose repassa CARTO_API_KEY do devops/.env). O fallback garante
+// que o mapa funcione também no `npm run dev` sem .env.
+const CARTO_API_KEY =
+  (import.meta.env.VITE_CARTO_API_KEY as string | undefined) ||
+  "cb1_57o6_1_3d9ecbeb6122fd418e592c10";
 
 function withCartoKey(url: string, apiKey?: string): string {
   if (!apiKey) {

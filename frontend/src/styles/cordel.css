@@ -1,0 +1,560 @@
+/* ------------------------------------------------------------------
+   Camada Cordel do front-end oficial.
+   Aplica a linguagem de xilogravura sobre as telas Tailwind existentes,
+   sem alterar a lógica, as rotas ou a integração com a API.
+   ------------------------------------------------------------------ */
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: var(--body);
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 31px,
+    color-mix(in srgb, var(--ink) 3%, transparent) 31px 32px
+  );
+  color: var(--ink);
+  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+input:user-invalid,
+textarea:user-invalid {
+  border-color: var(--accent);
+}
+
+/* ---------- Cabeçalho ---------- */
+
+.site-header {
+  border-bottom: 3px double var(--line);
+  background: var(--bg);
+}
+
+.site-masthead {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 22px 20px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.wordmark {
+  display: inline-block;
+  font-family: var(--display);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.wordmark span {
+  color: var(--accent);
+}
+
+.tagline {
+  margin: 6px 0 0;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.masthead-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.session-chip {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.session-chip strong {
+  font-weight: 700;
+}
+
+.btn-primary {
+  border: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--on-accent);
+  padding: 7px 13px;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.site-nav-bar {
+  border-top: 1px solid var(--line);
+  background: var(--bg-elev);
+}
+
+.site-nav {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nav-link {
+  border: 1px solid var(--line);
+  background: transparent;
+  padding: 7px 11px;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.nav-link:hover {
+  background: var(--bg-soft);
+}
+
+.nav-link[aria-current="page"] {
+  background: var(--ink);
+  color: var(--on-accent);
+}
+
+.nav-count {
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px solid currentColor;
+  font-size: 0.56rem;
+  opacity: 0.9;
+}
+
+/* ---------- Seletor de tema ---------- */
+
+.theme-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  padding: 5px 8px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.theme-option[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-accent);
+}
+
+.theme-option:hover {
+  border-color: var(--accent);
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+}
+
+.swatch[data-swatch="cordel"] {
+  background: #f2e8d4;
+}
+
+.swatch[data-swatch="tinta"] {
+  background: #14100d;
+}
+
+.theme-option-label {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Rodapé ---------- */
+
+.site-footer {
+  margin-top: 64px;
+  border-top: 3px double var(--line);
+  background: var(--bg-elev);
+}
+
+.site-footer-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px;
+  display: grid;
+  gap: 18px;
+}
+
+.footer-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.footer-note {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.footer-links a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+.footer-links a:hover {
+  color: var(--accent);
+}
+
+.footer-credits {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+/* ---------- Tipografia das telas ---------- */
+
+.page-shell {
+  color: var(--ink);
+}
+
+.page-shell h1,
+.page-shell h2,
+.page-shell h3,
+.page-shell h4 {
+  color: var(--ink);
+}
+
+.page-shell h1,
+#root h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 6vw, 3.8rem);
+  line-height: 0.94;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+
+.page-shell h2,
+#root h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+
+.page-shell h3 {
+  font-family: var(--body);
+  font-weight: 700;
+}
+
+.page-shell p,
+.page-shell li,
+.page-shell label,
+.page-shell dd,
+.page-shell dt {
+  line-height: 1.55;
+}
+
+.page-shell label,
+.page-shell th,
+.page-shell legend {
+  font-family: var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.page-shell button {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-radius: 0;
+}
+
+.page-shell button:hover {
+  border-color: var(--accent) !important;
+}
+
+.page-shell a {
+  text-underline-offset: 3px;
+}
+
+.page-shell input,
+.page-shell select,
+.page-shell textarea {
+  font-family: var(--body);
+  font-size: 0.92rem;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background: var(--bg-elev) !important;
+  color: var(--ink) !important;
+}
+
+.page-shell input::placeholder,
+.page-shell textarea::placeholder {
+  color: var(--muted);
+}
+
+.page-shell input:focus,
+.page-shell select:focus,
+.page-shell textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.page-shell table {
+  border-color: var(--ink);
+}
+
+.page-shell [class*="tracking-"] {
+  letter-spacing: 0.02em !important;
+}
+
+.page-shell [class*="font-black"] {
+  font-weight: 700 !important;
+}
+
+.page-shell [class*="text-2xl"] {
+  font-size: 1.7rem !important;
+}
+
+.page-shell [class*="text-xs"] {
+  font-size: 0.8rem !important;
+}
+
+.page-shell [class*="text-[10px]"],
+.page-shell [class*="text-[11px]"] {
+  font-size: 0.72rem !important;
+}
+
+/* ---------- Tradução dos utilitários Tailwind ---------- */
+
+#root [class*="bg-white"] {
+  background-color: var(--bg-elev) !important;
+}
+
+#root [class*="bg-neutral-50"],
+#root [class*="bg-neutral-100"],
+#root [class*="bg-neutral-200"] {
+  background-color: var(--bg-soft) !important;
+}
+
+#root [class*="bg-neutral-300"] {
+  background-color: color-mix(in srgb, var(--ink) 16%, var(--bg)) !important;
+}
+
+#root [class*="bg-neutral-800"],
+#root [class*="bg-neutral-900"],
+#root [class*="bg-black"] {
+  background-color: var(--ink) !important;
+}
+
+#root [class*="bg-amber-"],
+#root [class*="bg-yellow-"] {
+  background-color: color-mix(in srgb, var(--accent-2) 16%, var(--bg)) !important;
+}
+
+#root [class*="bg-emerald-"],
+#root [class*="bg-green-"] {
+  background-color: color-mix(in srgb, var(--accent-3) 14%, var(--bg)) !important;
+}
+
+#root [class*="bg-red-"] {
+  background-color: color-mix(in srgb, var(--accent) 13%, var(--bg)) !important;
+}
+
+#root [class*="bg-sky-"],
+#root [class*="bg-blue-"],
+#root [class*="bg-purple-"],
+#root [class*="bg-indigo-"] {
+  background-color: var(--bg-soft) !important;
+}
+
+#root [class*="text-black"],
+#root [class*="text-neutral-900"],
+#root [class*="text-neutral-800"] {
+  color: var(--ink) !important;
+}
+
+#root [class*="text-neutral-700"],
+#root [class*="text-neutral-600"],
+#root [class*="text-neutral-500"] {
+  color: var(--muted) !important;
+}
+
+#root [class*="text-white"] {
+  color: var(--on-accent) !important;
+}
+
+#root [class*="text-red-"] {
+  color: var(--accent) !important;
+}
+
+#root [class*="text-emerald-"],
+#root [class*="text-green-"] {
+  color: var(--accent-3) !important;
+}
+
+#root [class*="text-amber-"],
+#root [class*="text-yellow-"] {
+  color: var(--accent-2) !important;
+}
+
+#root [class*="text-sky-"],
+#root [class*="text-blue-"],
+#root [class*="text-purple-"],
+#root [class*="text-indigo-"] {
+  color: var(--accent) !important;
+}
+
+#root [class*="border-black"],
+#root [class*="border-neutral-"],
+#root [class*="border-white"] {
+  border-color: var(--line) !important;
+}
+
+#root [class*="divide-black"] > :not([hidden]) ~ :not([hidden]),
+#root [class*="divide-neutral-"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--line) !important;
+}
+
+#root [class*="rounded"] {
+  border-radius: 0 !important;
+}
+
+#root [class*="shadow"] {
+  box-shadow: none !important;
+}
+
+#root [class*="outline-black"],
+#root [class*="outline-neutral-"] {
+  outline-color: var(--accent) !important;
+}
+
+#root [class*="ring-black"],
+#root [class*="ring-neutral-"] {
+  --tw-ring-color: var(--accent) !important;
+}
+
+/* Links e foco visível em toda a aplicação. */
+#root a:focus-visible,
+#root button:focus-visible,
+#root input:focus-visible,
+#root select:focus-visible,
+#root textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Skeleton de carregamento: mantém a animação, mas na cor do papel. */
+#root [class*="animate-pulse"] {
+  background-color: var(--bg-soft) !important;
+}
+
+/* Marca-texto de estados vazios não deve parecer dashboard. */
+#root [class*="border-dashed"] {
+  border-style: dashed;
+}
+
+/* ---------- Ajustes responsivos ---------- */
+
+@media (max-width: 640px) {
+  .site-masthead {
+    padding: 18px 16px 12px;
+  }
+
+  .site-nav {
+    padding: 8px 16px;
+  }
+
+  .nav-link {
+    padding: 6px 9px;
+    font-size: 0.58rem;
+  }
+
+  .tagline {
+    font-size: 0.56rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

@@ -66,7 +66,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       setLoginError(true);
       setLoginShake((current) => current + 1);
       setLoginFeedback(
-        "Informe e-mail e senha para autenticar. Credenciais inválidas são rejeitadas (RF01a).",
+        "Informe e-mail e senha para autenticar. Credenciais inválidas são rejeitadas.",
       );
       return;
     }
@@ -77,7 +77,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       const result = await apiLogin(loginEmail.trim(), loginPassword);
       onLogin(result);
       setLoginFeedback(
-        `Sessão iniciada com sucesso para ${result.profile.name}. Token JWT ativo (RF01a).`,
+        `Sessão iniciada com sucesso para ${result.profile.name}. Sessão autenticada.`,
       );
     } catch (error) {
       setLoginError(true);
@@ -96,14 +96,14 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       setRegisterError(true);
       setRegisterShake((current) => current + 1);
       setRegisterFeedback(
-        "Preencha nome, e-mail e senha. E-mails já cadastrados são bloqueados (RF01a).",
+        "Preencha nome, e-mail e senha. E-mails já cadastrados são bloqueados.",
       );
       return;
     }
     if (registerPassword.length < 8) {
       setRegisterError(true);
       setRegisterShake((current) => current + 1);
-      setRegisterFeedback("A senha deve ter pelo menos 8 caracteres (RNF03).");
+      setRegisterFeedback("A senha deve ter pelo menos 8 caracteres.");
       return;
     }
 
@@ -120,7 +120,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       });
       onLogin(result);
       setRegisterFeedback(
-        `Conta criada para ${result.profile.name}. Perfil e preferências salvos no banco (RF01a / RF01b).`,
+        `Conta criada para ${result.profile.name}. Perfil e preferências salvos no banco.`,
       );
     } catch (error) {
       setRegisterError(true);
@@ -138,7 +138,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
     if (!recoveryEmail.trim()) {
       setRecoveryFeedback(
-        "Informe o e-mail cadastrado para receber o link de redefinição (RF09).",
+        "Informe o e-mail cadastrado para receber o link de redefinição.",
       );
       return;
     }
@@ -173,7 +173,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="border-2 border-black bg-white p-5">
           <h2 className="text-sm font-black uppercase tracking-wide">
-            Entrar na conta (RF01a)
+            Entrar na conta
           </h2>
           <p className="mt-1 text-xs text-neutral-600">
             Ações de perfil, favoritos, avaliações, agenda e denúncias exigem
@@ -230,7 +230,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 type="submit"
                 className="w-full cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white hover:bg-neutral-800"
               >
-                Entrar (RF01a)
+                Entrar
               </button>
               <button
                 type="button"
@@ -240,7 +240,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 }}
                 className="w-full cursor-pointer border-2 border-black bg-amber-200 px-4 py-2 text-xs font-black uppercase text-black hover:bg-amber-300"
               >
-                Preencher conta demo
+                Usar conta de demonstração
               </button>
             </div>
             <p className="text-[11px] text-neutral-600">
@@ -269,11 +269,11 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
         <section className="border-2 border-black bg-white p-5">
           <h2 className="text-sm font-black uppercase tracking-wide">
-            Criar conta (RF01a)
+            Criar conta
           </h2>
           <p className="mt-1 text-xs text-neutral-600">
             O bairro e os interesses informados alimentam os alertas de novos
-            eventos compatíveis (RF08).
+            eventos compatíveis.
           </p>
 
           <form
@@ -379,7 +379,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 <strong className="block uppercase">
                   Sou produtor cultural
                 </strong>
-                Quero publicar e gerenciar eventos na plataforma (RF02 / RF07).
+                Quero publicar e gerenciar eventos na plataforma.
               </span>
             </label>
 
@@ -409,7 +409,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               type="submit"
               className="w-full cursor-pointer border-2 border-black bg-amber-200 px-4 py-2 text-xs font-black uppercase text-black hover:bg-amber-300"
             >
-              Criar conta (RF01a)
+              Criar conta
             </button>
           </form>
 
@@ -426,7 +426,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
       <section className="border-2 border-dashed border-black bg-neutral-50 p-5">
         <h2 className="text-sm font-black uppercase tracking-wide">
-          Recuperar acesso (RF09)
+          Recuperar acesso
         </h2>
         <p className="mt-1 text-xs text-neutral-600">
           Solicite um link de uso único por e-mail. A redefinição não exige que o

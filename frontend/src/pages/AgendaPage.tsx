@@ -47,8 +47,7 @@ export function AgendaPage({
                 Eventos salvos ({favoriteEvents.length})
               </h2>
               <p className="text-xs text-neutral-600">
-                Lista consolidada por data, com situação atualizada do evento
-                (RF10).
+                Lista consolidada por data, com situação atualizada do evento.
               </p>
             </div>
             <a
@@ -69,7 +68,7 @@ export function AgendaPage({
               </p>
               <p className="mt-2 text-xs text-neutral-700">
                 Use o botão “Tenho interesse” no feed ou na ficha de um evento
-                para adicioná-lo aqui (RF05 / RF10).
+                para adicioná-lo aqui.
               </p>
               <a
                 href="#/feed"
@@ -128,7 +127,7 @@ export function AgendaPage({
                       onClick={() => onToggleFavorite(event.id)}
                       className="cursor-pointer border border-black bg-red-100 px-3 py-1.5 text-[11px] font-black uppercase text-red-950 hover:bg-red-200"
                     >
-                      Remover da agenda (RF05)
+                      Remover da agenda
                     </button>
                   </div>
                 </li>
@@ -169,7 +168,7 @@ export function AgendaPage({
                     href={`#/evento/${notification.eventId}`}
                     className="mt-1.5 inline-block text-[11px] font-black underline"
                   >
-                    Abrir detalhes do evento (RF11)
+                    Abrir detalhes do evento
                   </a>
                 </article>
               ))}
@@ -179,7 +178,7 @@ export function AgendaPage({
               href="#/perfil"
               className="mt-3 block border border-black bg-white px-3 py-1.5 text-center text-[11px] font-black uppercase hover:bg-neutral-100"
             >
-              Configurar preferências de alerta (RF12)
+              Configurar preferências de alerta
             </a>
           </section>
 

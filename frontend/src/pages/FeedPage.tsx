@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import EventMap from "../components/EventMap";
-import RfBadge from "../components/RfBadge";
 import { SAO_LUIS_NEIGHBORHOODS } from "../data/mockEvents";
 import { listEvents as apiListEvents } from "../lib/api";
 import { normalizeCategory } from "../lib/map";
 import { categoryLabel } from "../lib/markers";
+import { useSiteTheme } from "../theme/ThemeContext";
 import type { CulturalEvent, MapTheme } from "../types/event";
 import type { EventsStatus } from "./OrganizerPage";
 
@@ -44,14 +44,18 @@ export function FeedPage({
   onRetryEvents,
   onToggleFavorite,
 }: FeedPageProps) {
-  const [theme, setTheme] = useState<MapTheme>("light");
+  const { mapTheme } = useSiteTheme();
+  const [theme, setTheme] = useState<MapTheme>(mapTheme);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedNeighborhood, setSelectedNeighborhood] = useState("TODOS");
   const [selectedCategory, setSelectedCategory] = useState("TODAS");
   const [selectedPeriod, setSelectedPeriod] = useState("TODOS");
-  const [simulateEmptyState, setSimulateEmptyState] = useState(false);
   const [pulsingId, setPulsingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTheme(mapTheme);
+  }, [mapTheme]);
 
   const [apiEvents, setApiEvents] = useState<CulturalEvent[] | null>(null);
   const [apiLoading, setApiLoading] = useState(false);
@@ -69,7 +73,7 @@ export function FeedPage({
   const useServerFeed = eventsStatus === "ready";
 
   useEffect(() => {
-    if (!useServerFeed || simulateEmptyState) {
+    if (!useServerFeed) {
       setApiEvents(null);
       setApiFilterError(false);
       setHasMore(false);
@@ -107,7 +111,6 @@ export function FeedPage({
     };
   }, [
     useServerFeed,
-    simulateEmptyState,
     debouncedQuery,
     selectedNeighborhood,
     selectedCategory,
@@ -192,9 +195,6 @@ export function FeedPage({
   );
 
   const filteredEvents = useMemo(() => {
-    if (simulateEmptyState) {
-      return [];
-    }
     if (useServerFeed && apiEvents && !apiFilterError) {
       return apiEvents.map((event) => {
         const synced = eventsById.get(event.id);
@@ -205,7 +205,6 @@ export function FeedPage({
     }
     return clientFilteredEvents;
   }, [
-    simulateEmptyState,
     useServerFeed,
     apiEvents,
     apiFilterError,
@@ -221,20 +220,10 @@ export function FeedPage({
     setSelectedNeighborhood("TODOS");
     setSelectedCategory("TODAS");
     setSelectedPeriod("TODOS");
-    setSimulateEmptyState(false);
   };
 
   return (
     <div className="space-y-6">
-      <RfBadge
-        screenNumber="Tela 1"
-        screenTitle="Explorar Feed Cultural, Filtros Simultâneos e Mapa Interativo"
-        rfs={["RF03", "RF04", "RF05"]}
-        rnfs={["RNF01", "RNF02", "RNF06"]}
-        userStories={["US02", "US03", "US04"]}
-        description="Apresenta o feed unificado de eventos de São Luís com busca textual por palavra-chave e filtros combinados por bairro, categoria (Bumba Meu Boi, Música/Reggae, Teatro, Gastronomia, Museus, Tambor de Crioula, Samba/Pagode, Orla/Praia, Feirinhas/Artesanato e Cinema/Audiovisual) e período, sincronizados com o mapa interativo Leaflet e botão rápido de 'Tenho interesse' (Fluxo 1 e Fluxo 3)."
-      />
-
       {eventsStatus === "error" && (
         <div
           role="status"
@@ -242,11 +231,11 @@ export function FeedPage({
         >
           <div>
             <p className="font-black uppercase text-black">
-              Modo offline / demonstração
+              Sem conexão com a API
             </p>
             <p className="mt-0.5 text-neutral-800">
-              Não foi possível conectar à API. Exibindo eventos locais de
-              exemplo enquanto a conexão não é restabelecida.
+              Exibindo os eventos de exemplo enquanto a conexão não é
+              restabelecida.
             </p>
           </div>
           {onRetryEvents && (
@@ -278,7 +267,7 @@ export function FeedPage({
         >
           <div className="flex items-center justify-between border-b border-black pb-2">
             <h3 className="text-xs font-black uppercase tracking-widest">
-              Filtros Combinados (RF03)
+              Filtros combinados
             </h3>
             <button
               type="button"
@@ -371,29 +360,14 @@ export function FeedPage({
               >
                 <option value="TODOS">Qualquer data</option>
                 <option value="FIM_DE_SEMANA">Este fim de semana</option>
-                <option value="PASSADOS">Eventos já realizados (RF06)</option>
+                <option value="PASSADOS">Eventos já realizados</option>
               </select>
             </div>
 
-            <div className="border-t border-dashed border-black pt-3">
-              <p className="text-[11px] font-bold uppercase text-neutral-700">
-                Estados de Teste do Protótipo:
-              </p>
-              <button
-                type="button"
-                onClick={() => setSimulateEmptyState((prev) => !prev)}
-                aria-pressed={simulateEmptyState}
-                className={`mt-2 w-full cursor-pointer border-2 border-black px-3 py-2 text-xs font-black uppercase ${
-                  simulateEmptyState
-                    ? "bg-amber-300 text-black"
-                    : "bg-neutral-100 text-black hover:bg-neutral-200"
-                }`}
-              >
-                {simulateEmptyState
-                  ? "Restaurar Lista de Eventos"
-                  : "Simular Busca Sem Resultados (RF03)"}
-              </button>
-            </div>
+            <p className="border-t border-dashed border-black pt-3 text-[11px] text-neutral-700">
+              Combine bairro, categoria e período para encontrar o rolê. Os
+              filtros também atualizam o mapa.
+            </p>
           </div>
         </aside>
 
@@ -402,7 +376,7 @@ export function FeedPage({
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="text-xs font-black uppercase tracking-widest">
-                  Mapa Geográfico de Eventos em São Luís (RF04)
+                  Mapa de eventos em São Luís
                 </h2>
                 <p className="mt-1 text-xs text-neutral-600">
                   Exibindo {filteredEvents.length} marcador(es) animado(s) por
@@ -480,9 +454,8 @@ export function FeedPage({
                   Nenhum evento corresponde aos filtros aplicados
                 </p>
                 <p className="mt-2 text-xs text-neutral-700">
-                  Critério de aceite do RF03 (Fluxo 1 — Caminho Alternativo A):
-                  ajuste o termo de busca, selecione outro bairro de São Luís ou
-                  limpe os filtros.
+                  Ajuste o termo de busca, escolha outro bairro de São Luís ou
+                  limpe os filtros para ver todos os eventos.
                 </p>
                 <button
                   type="button"
@@ -550,7 +523,7 @@ export function FeedPage({
                         href={`#/evento/${event.id}`}
                         className="border-2 border-black bg-white px-3 py-1.5 text-xs font-black uppercase text-black hover:bg-neutral-100"
                       >
-                        Ver detalhes (RF04)
+                        Ver detalhes
                       </a>
 
                       <button
@@ -572,8 +545,8 @@ export function FeedPage({
                         } ${pulsingId === event.id ? "anim-pop" : ""}`}
                       >
                         {event.isFavorite
-                          ? "★ Salvo na Agenda (RF05)"
-                          : "☆ Tenho interesse (RF05)"}
+                          ? "★ Salvo na agenda"
+                          : "☆ Tenho interesse"}
                       </button>
                     </div>
                   </article>
@@ -581,7 +554,7 @@ export function FeedPage({
               </div>
             )}
 
-            {useServerFeed && !simulateEmptyState && hasMore && !isLoadingFeed && (
+            {useServerFeed && hasMore && !isLoadingFeed && (
               <div className="mt-5 text-center">
                 <button
                   type="button"

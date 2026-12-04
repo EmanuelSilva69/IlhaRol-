@@ -1,13 +1,35 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="cordel">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="IlhaRolê — agenda cultural e eventos em São Luís, Maranhão."
+      content="IlhaRolê — agenda cultural, rolês e eventos em São Luís, Maranhão."
+    />
+    <meta name="theme-color" content="#F2E8D4" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2317110D'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='30' font-weight='bold' fill='%23F2E8D4' text-anchor='middle'%3EIR%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Bitter:wght@400;700&amp;family=IBM+Plex+Mono:wght@400;600&amp;display=swap"
+      rel="stylesheet"
     />
     <title>IlhaRolê — Agenda cultural de São Luís</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("ilharole:site-theme");
+          document.documentElement.dataset.theme =
+            stored === "tinta" ? "tinta" : "cordel";
+        } catch (error) {
+          document.documentElement.dataset.theme = "cordel";
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

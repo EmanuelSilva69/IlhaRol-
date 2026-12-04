@@ -1,8 +1,9 @@
 # IlhaRolê — design_cordel
 
-Cópia independente do front-end do IlhaRolê para experimentar a direção
-**Xilogravura / Cordel**: papel, tinta preta, vermelho de cordel e tipografia
-condensada. O `frontend/` original continua intocado.
+Protótipo independente que originou a identidade **Xilogravura / Cordel**:
+papel, tinta preta, vermelho de cordel e tipografia condensada. A direção foi
+portada para o app oficial em `frontend/` em 04/12/2026; esta pasta fica como
+referência visual e histórica da decisão, sem fazer parte do build oficial.
 
 Este diretório é um app Vite próprio, na porta **5174**, e roda sozinho com
 dados mockados.
