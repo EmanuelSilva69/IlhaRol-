@@ -58,4 +58,15 @@ describe("router", () => {
     expect(result.current.route).toBe("evento");
     expect(result.current.eventId).toBe("musica-1");
   });
+
+  it("preserva a âncora (hash) ao navegar para uma seção", () => {
+    const { result } = renderHook(() => useRouteLocation());
+
+    act(() => navigate("/home#circuitos"));
+
+    expect(window.location.pathname).toBe("/home");
+    expect(window.location.hash).toBe("#circuitos");
+    expect(result.current.route).toBe("home");
+    expect(result.current.hash).toBe("#circuitos");
+  });
 });

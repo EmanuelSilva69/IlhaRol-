@@ -88,20 +88,17 @@ export function SiteHeader({
 
     event.preventDefault();
 
-    const scrollToSection = () => {
-      const target = document.getElementById(item.section as string);
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    };
+    const targetUrl = `${item.to}#${item.section}`;
+    const onHome = path === "/" || path === item.to;
 
-    if (path === item.to) {
-      scrollToSection();
+    if (onHome) {
+      const target = document.getElementById(item.section);
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+      navigate(targetUrl, { replace: true });
       return;
     }
 
-    navigate(item.to);
-    window.setTimeout(scrollToSection, 260);
+    navigate(targetUrl);
   };
 
   return (
@@ -123,7 +120,7 @@ export function SiteHeader({
             <a
               key={item.label}
               className="nav-link"
-              href={item.to}
+              href={item.section ? `${item.to}#${item.section}` : item.to}
               aria-current={isActive(item) ? "page" : undefined}
               onClick={(event) => handleNav(event, item)}
             >
@@ -182,7 +179,7 @@ export function SiteHeader({
               <a
                 key={item.label}
                 className="drawer-link"
-                href={item.to}
+                href={item.section ? `${item.to}#${item.section}` : item.to}
                 onClick={(event) => handleNav(event, item)}
               >
                 {item.label}

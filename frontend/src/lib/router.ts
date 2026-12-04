@@ -14,6 +14,7 @@ const ROUTE_ALIASES: Record<string, string> = {
 export interface RouteLocation {
   pathname: string;
   search: string;
+  hash: string;
   route: string;
   eventId?: string;
 }
@@ -41,9 +42,9 @@ export function routeFromPath(pathname: string): {
   };
 }
 
-function readLocation(): { pathname: string; search: string } {
+function readLocation(): { pathname: string; search: string; hash: string } {
   if (typeof window === "undefined") {
-    return { pathname: "/home", search: "" };
+    return { pathname: "/home", search: "", hash: "" };
   }
 
   const legacy = legacyHashToPath(window.location.hash);
@@ -54,6 +55,7 @@ function readLocation(): { pathname: string; search: string } {
   return {
     pathname: window.location.pathname || "/home",
     search: window.location.search,
+    hash: window.location.hash,
   };
 }
 
@@ -66,7 +68,7 @@ export function navigate(
   }
 
   const target = to.startsWith("/") ? to : `/${to}`;
-  const current = `${window.location.pathname}${window.location.search}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
   if (target === current) {
     return;
@@ -145,7 +147,7 @@ export function useLinkInterceptor(): void {
       }
 
       event.preventDefault();
-      navigate(`${url.pathname}${url.search}`);
+      navigate(`${url.pathname}${url.search}${url.hash}`);
     };
 
     document.addEventListener("click", handleClick);
