@@ -1,10 +1,11 @@
 import { useEffect, useState, type MouseEvent } from "react";
 
+import { navigate } from "../../lib/router";
 import RollingText from "../typography/RollingText";
 import ThemeSwitcher from "./ThemeSwitcher";
 
 interface SiteHeaderProps {
-  currentHash: string;
+  currentPath: string;
   isAuthenticated: boolean;
   userName: string;
   onToggleAuth: () => void;
@@ -16,22 +17,22 @@ interface SiteHeaderProps {
 
 interface NavItem {
   label: string;
-  hash: string;
+  to: string;
   match?: string;
   section?: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Início", hash: "#/home", match: "#/home" },
-  { label: "Hoje na Ilha", hash: "#/feed", match: "#/feed" },
-  { label: "Mapa", hash: "#/mapa", match: "#/mapa" },
-  { label: "Cultura", hash: "#/home", section: "circuitos" },
-  { label: "Agenda", hash: "#/minha-agenda", match: "#/minha-agenda" },
-  { label: "Enviar Rolê", hash: "#/organizador", match: "#/organizador" },
+  { label: "Início", to: "/home", match: "/home" },
+  { label: "Hoje na Ilha", to: "/feed", match: "/feed" },
+  { label: "Mapa", to: "/mapa", match: "/mapa" },
+  { label: "Cultura", to: "/home", section: "circuitos" },
+  { label: "Agenda", to: "/minha-agenda", match: "/minha-agenda" },
+  { label: "Enviar Rolê", to: "/organizador", match: "/organizador" },
 ];
 
 export function SiteHeader({
-  currentHash,
+  currentPath,
   isAuthenticated,
   userName,
   onToggleAuth,
@@ -40,7 +41,7 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const hash = currentHash || "#/home";
+  const path = currentPath || "/home";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -51,7 +52,7 @@ export function SiteHeader({
 
   useEffect(() => {
     setOpen(false);
-  }, [currentHash]);
+  }, [currentPath]);
 
   useEffect(() => {
     if (!open) {
@@ -76,16 +77,16 @@ export function SiteHeader({
 
   const isActive = (item: NavItem) =>
     Boolean(item.match) &&
-    (hash === item.match || hash.startsWith(`${item.match}/`));
+    (path === item.match || path.startsWith(`${item.match}/`));
 
   const handleNav = (event: MouseEvent<HTMLAnchorElement>, item: NavItem) => {
+    setOpen(false);
+
     if (!item.section) {
-      setOpen(false);
       return;
     }
 
     event.preventDefault();
-    setOpen(false);
 
     const scrollToSection = () => {
       const target = document.getElementById(item.section as string);
@@ -94,13 +95,13 @@ export function SiteHeader({
       }
     };
 
-    if (window.location.hash === item.hash) {
+    if (path === item.to) {
       scrollToSection();
       return;
     }
 
-    window.location.hash = item.hash;
-    window.setTimeout(scrollToSection, 240);
+    navigate(item.to);
+    window.setTimeout(scrollToSection, 260);
   };
 
   return (
@@ -113,7 +114,7 @@ export function SiteHeader({
         className={`site-header ${scrolled ? "is-scrolled" : ""}`.trim()}
         data-over-hero={overHero ? "true" : undefined}
       >
-        <a className="brand" href="#/home" aria-label="IlhaRolê, início">
+        <a className="brand" href="/home" aria-label="IlhaRolê, início">
           IlhaRolê <small>SLZ</small>
         </a>
 
@@ -122,7 +123,7 @@ export function SiteHeader({
             <a
               key={item.label}
               className="nav-link"
-              href={item.hash}
+              href={item.to}
               aria-current={isActive(item) ? "page" : undefined}
               onClick={(event) => handleNav(event, item)}
             >
@@ -134,7 +135,7 @@ export function SiteHeader({
         <div className="header-actions">
           <a
             className="header-saved"
-            href="#/minha-agenda"
+            href="/minha-agenda"
             aria-label={`Minha agenda: ${favoriteCount} ${
               favoriteCount === 1 ? "evento salvo" : "eventos salvos"
             }`}
@@ -181,7 +182,7 @@ export function SiteHeader({
               <a
                 key={item.label}
                 className="drawer-link"
-                href={item.hash}
+                href={item.to}
                 onClick={(event) => handleNav(event, item)}
               >
                 {item.label}

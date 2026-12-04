@@ -37,6 +37,7 @@ import {
   type AuthSession,
   type PersistedAppState,
 } from "./lib/persistence";
+import { navigate, useLinkInterceptor, useRouteLocation } from "./lib/router";
 import GuestProfilePage from "./pages/GuestProfilePage";
 import HomePage from "./pages/HomePage";
 import type {
@@ -55,9 +56,8 @@ const AgendaPage = lazy(() => import("./pages/AgendaPage"));
 const OrganizerPage = lazy(() => import("./pages/OrganizerPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const CreditsPage = lazy(() => import("./pages/CreditsPage"));
-
-const FALLBACK_HASH = "#/home";
 
 function seedState(): PersistedAppState {
   const profile = INITIAL_USER_PROFILE;
@@ -73,25 +73,6 @@ function seedState(): PersistedAppState {
     profile,
     session: null,
   };
-}
-
-function useHashRoute(): string {
-  const [hash, setHash] = useState(() =>
-    typeof window === "undefined"
-      ? FALLBACK_HASH
-      : window.location.hash || FALLBACK_HASH,
-  );
-
-  useEffect(() => {
-    const handleHashChange = () => {
-      setHash(window.location.hash || FALLBACK_HASH);
-    };
-
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
-  }, []);
-
-  return hash;
 }
 
 function App() {
@@ -176,12 +157,13 @@ function App() {
     };
   }, [apiToken]);
 
-  const hash = useHashRoute();
-  const cleanHash = hash.replace(/^#/, "");
-  const segments = cleanHash.split("/").filter(Boolean);
-  const route = segments[0] ?? "home";
-  const eventId = segments[1];
+  useLinkInterceptor();
+  const { pathname, search, route, eventId } = useRouteLocation();
   const isHome = route === "home";
+  const searchParams = new URLSearchParams(search);
+  const loginNotice = searchParams.get("redefinida")
+    ? "Senha redefinida com sucesso. Entre com a nova senha."
+    : null;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -282,8 +264,8 @@ function App() {
       time: input.time,
       location: input.location,
       neighborhood: input.neighborhood,
-      latitude: -2.5297,
-      longitude: -44.3028,
+      latitude: input.latitude,
+      longitude: input.longitude,
       bannerUrl: input.bannerUrl,
       organizer: profile.name,
       organizerId: profile.organizerId,
@@ -397,7 +379,7 @@ function App() {
       mode: result.mode ?? "remote",
     });
     setProfile(result.profile);
-    window.location.hash = "#/feed";
+    navigate("/feed");
   };
 
   const handleDemoLogin = () => {
@@ -409,13 +391,13 @@ function App() {
       handleLogout();
       return;
     }
-    window.location.hash = "#/login";
+    navigate("/login");
   };
 
   const handleLogout = () => {
     setSession(null);
     setProfile(INITIAL_USER_PROFILE);
-    window.location.hash = "#/login";
+    navigate("/login");
   };
 
   const handleMarkAllAlertsRead = () => {
@@ -461,6 +443,7 @@ function App() {
     organizador: "Enviar rolê · IlhaRolê",
     perfil: "Seu perfil · IlhaRolê",
     creditos: "Créditos das fotos · IlhaRolê",
+    "redefinir-senha": "Redefinir senha · IlhaRolê",
   };
 
   useEffect(() => {
@@ -499,7 +482,15 @@ function App() {
       );
       break;
     case "login":
-      page = <LoginPage onLogin={handleLogin} />;
+      page = <LoginPage onLogin={handleLogin} notice={loginNotice} />;
+      break;
+    case "redefinir-senha":
+      page = (
+        <ResetPasswordPage
+          initialToken={searchParams.get("token") ?? ""}
+          onDone={() => navigate("/login?redefinida=1")}
+        />
+      );
       break;
     case "minha-agenda":
       page = (
@@ -559,7 +550,7 @@ function App() {
       <PreloaderSvg />
 
       <SiteHeader
-        currentHash={hash}
+        currentPath={pathname}
         isAuthenticated={isAuthenticated}
         userName={profile.name}
         onToggleAuth={handleToggleAuth}

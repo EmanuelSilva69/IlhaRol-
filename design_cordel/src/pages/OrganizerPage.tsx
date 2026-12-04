@@ -1,8 +1,14 @@
-import { type FormEvent, useCallback, useState } from "react";
+import { type FormEvent, useCallback, useMemo, useState } from "react";
 
 import Toast from "../components/Toast";
+import { LocationPicker } from "../components/map/LocationPicker";
 import { SAO_LUIS_NEIGHBORHOODS } from "../data/mockEvents";
 import { CATEGORY_OPTIONS, categoryLabel } from "../lib/categories";
+import {
+  DEFAULT_COORDINATES,
+  neighborhoodCenters,
+  type Coordinates,
+} from "../lib/geo";
 import type {
   CulturalEvent,
   EventCategory,
@@ -45,6 +51,7 @@ export function OrganizerPage({
   onCancelEvent,
   onPublishEvent,
 }: OrganizerPageProps) {
+  const centers = useMemo(() => neighborhoodCenters(events), [events]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<EventCategory>("bumba");
@@ -53,6 +60,9 @@ export function OrganizerPage({
   const [location, setLocation] = useState("");
   const [neighborhood, setNeighborhood] = useState<string>(
     SAO_LUIS_NEIGHBORHOODS[0],
+  );
+  const [coordinates, setCoordinates] = useState<Coordinates>(
+    centers[SAO_LUIS_NEIGHBORHOODS[0]] ?? DEFAULT_COORDINATES,
   );
   const [bannerUrl, setBannerUrl] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -88,6 +98,8 @@ export function OrganizerPage({
       location: location.trim(),
       neighborhood,
       bannerUrl: bannerUrl.trim() || DEFAULT_BANNER,
+      latitude: coordinates.lat,
+      longitude: coordinates.lng,
     });
 
     setTitle("");
@@ -201,7 +213,11 @@ export function OrganizerPage({
                 <select
                   id="event-neighborhood"
                   value={neighborhood}
-                  onChange={(event) => setNeighborhood(event.target.value)}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setNeighborhood(value);
+                    setCoordinates(centers[value] ?? DEFAULT_COORDINATES);
+                  }}
                   className="mt-1 w-full border border-[var(--line)] bg-[var(--bg-elev)] px-2.5 py-1.5 text-xs"
                 >
                   {SAO_LUIS_NEIGHBORHOODS.map((item) => (
@@ -261,6 +277,26 @@ export function OrganizerPage({
                 onChange={(event) => setLocation(event.target.value)}
                 placeholder="Praça, teatro ou espaço cultural"
                 className="mt-1 w-full border border-[var(--line)] px-3 py-1.5 text-xs"
+              />
+            </div>
+
+            <div>
+              <span className="block text-xs font-bold uppercase">
+                Localização exata no mapa
+              </span>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Clique ou arraste o pino. Trocar o bairro recentraliza o mapa.
+              </p>
+              <LocationPicker
+                latitude={coordinates.lat}
+                longitude={coordinates.lng}
+                neighborhood={neighborhood}
+                neighborhoodCenter={
+                  centers[neighborhood] ?? DEFAULT_COORDINATES
+                }
+                addressQuery={location}
+                onCoordinatesChange={setCoordinates}
+                onAddressResolved={setLocation}
               />
             </div>
 
@@ -374,7 +410,7 @@ export function OrganizerPage({
 
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <a
-                      href={`#/evento/${event.id}`}
+                      href={`/evento/${event.id}`}
                       className="border border-[var(--line)] bg-[var(--bg-elev)] px-2 py-1 text-[10px] font-black uppercase hover:bg-[var(--bg-soft)]"
                     >
                       Ver ficha

@@ -39,6 +39,9 @@ interface MapControlDrawerProps {
   mapTheme: MapTheme;
   onMapThemeChange: (value: MapTheme) => void;
   onCentralize: () => void;
+  onLocate: () => void;
+  locating: boolean;
+  hasLocation: boolean;
 }
 
 const PERIOD_OPTIONS: Array<{ value: EventPeriod; label: string }> = [
@@ -74,6 +77,9 @@ export function MapControlDrawer({
   mapTheme,
   onMapThemeChange,
   onCentralize,
+  onLocate,
+  locating,
+  hasLocation,
 }: MapControlDrawerProps) {
   const [open, setOpen] = useState(false);
   const [canHover, setCanHover] = useState(true);
@@ -240,6 +246,34 @@ export function MapControlDrawer({
               placeholder="Evento, local ou organizador"
             />
           </div>
+
+          <button
+            type="button"
+            className={`map-settings__locate ${
+              hasLocation ? "is-active" : ""
+            }`}
+            onClick={onLocate}
+            disabled={locating}
+            aria-pressed={hasLocation}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            >
+              <circle cx="12" cy="12" r="7" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+            </svg>
+            {locating
+              ? "Buscando sua posição…"
+              : hasLocation
+                ? "Atualizar minha posição"
+                : "Perto de mim"}
+          </button>
 
           <fieldset className="map-settings__group">
             <legend className="map-settings__label">Categorias culturais</legend>

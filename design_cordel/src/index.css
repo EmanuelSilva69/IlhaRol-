@@ -7,6 +7,7 @@
 @import "./styles/editorial-v3.css";
 @import "./styles/editorial-v4.css";
 @import "./styles/map-page.css";
+@import "./styles/reset-page.css";
 @import "./styles/pages.css";
 
 * {

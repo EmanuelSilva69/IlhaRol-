@@ -29,11 +29,11 @@ export function Hero() {
           </p>
 
           <div className="hero-actions">
-            <a className="hero-cta" href="#/feed">
+            <a className="hero-cta" href="/feed">
               <RollingText hover="Ver a agenda">Explorar a ilha</RollingText>
               <span aria-hidden="true">↗</span>
             </a>
-            <a className="hero-map-link" href="#/mapa">
+            <a className="hero-map-link" href="/mapa">
               Ver mapa
             </a>
             <IslandStampSvg />

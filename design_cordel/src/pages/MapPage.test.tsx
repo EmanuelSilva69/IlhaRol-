@@ -191,11 +191,52 @@ describe("MapPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("usa Perto de mim e mostra a distância no card", async () => {
+    const getCurrentPosition = vi.fn(
+      (success: PositionCallback) =>
+        success({
+          coords: {
+            latitude: -2.5297,
+            longitude: -44.3028,
+          } as GeolocationCoordinates,
+        } as GeolocationPosition),
+    );
+
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition },
+    });
+
+    renderMap();
+
+    await screen.findByRole("region", {
+      name: /mapa de eventos culturais/i,
+    });
+
+    fireEvent.click(
+      document.querySelector(".map-page__locate") as HTMLButtonElement,
+    );
+
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => {
+      expect(document.querySelector(".user-location-marker")).not.toBeNull();
+    });
+
+    fireEvent.click(document.querySelector(".event-marker") as HTMLElement);
+
+    const preview = await screen.findByRole("article", {
+      name: /prévia do evento/i,
+    });
+
+    expect(within(preview).getByText(/de você/i)).toBeInTheDocument();
+  });
+
   it("oferece a volta para o feed", () => {
     renderMap();
 
     expect(
       screen.getByRole("link", { name: /voltar ao feed/i }),
-    ).toHaveAttribute("href", "#/feed");
+    ).toHaveAttribute("href", "/feed");
   });
 });

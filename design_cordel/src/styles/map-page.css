@@ -708,3 +708,87 @@
     border-bottom: 0;
   }
 }
+
+/* Perto de mim ------------------------------------------------------ */
+
+.map-page__locate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.6rem;
+  border: 1px solid var(--ink);
+  background: color-mix(in srgb, var(--bg-elev) 94%, transparent);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.map-page__locate:hover,
+.map-page__locate.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.map-page__locate:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.map-settings__locate {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  margin-top: 0.7rem;
+  padding: 0.48rem 0.55rem;
+  border: 1px dashed var(--accent);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.map-settings__locate svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.map-settings__locate:hover,
+.map-settings__locate.is-active {
+  border-style: solid;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.map-settings__locate:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.map-preview__distance {
+  margin: 0.22rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+@media (max-width: 700px) {
+  .map-page__locate-label {
+    display: none;
+  }
+
+  .map-page__locate {
+    padding: 0.42rem 0.5rem;
+    font-size: 0.7rem;
+  }
+}

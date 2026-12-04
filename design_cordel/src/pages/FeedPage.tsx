@@ -16,6 +16,7 @@ import {
 } from "../lib/dateFilters";
 import { eventPhoto } from "../lib/eventMedia";
 import { normalizeCategory } from "../lib/map";
+import { navigate } from "../lib/router";
 import { usePulse } from "../lib/usePulse";
 import { useSiteTheme } from "../theme/ThemeContext";
 import type { CulturalEvent, MapTheme } from "../types/event";
@@ -134,7 +135,7 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
   };
 
   const openFromMap = (eventId: string) => {
-    window.location.hash = `#/evento/${eventId}`;
+    navigate(`/evento/${eventId}`);
   };
 
   return (
@@ -367,7 +368,7 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
                   >
                     <a
                       className="feed-card2__media"
-                      href={`#/evento/${event.id}`}
+                      href={`/evento/${event.id}`}
                       tabIndex={-1}
                       aria-hidden="true"
                     >
@@ -412,7 +413,7 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
                       </p>
 
                       <h3 className="feed-card2__title">
-                        <a href={`#/evento/${event.id}`}>{event.title}</a>
+                        <a href={`/evento/${event.id}`}>{event.title}</a>
                       </h3>
 
                       <p className="feed-card2__where">
@@ -421,7 +422,7 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
 
                       <div className="feed-card2__actions">
                         <a
-                          href={`#/evento/${event.id}`}
+                          href={`/evento/${event.id}`}
                           className="feed-card2__more"
                         >
                           Ver detalhes <span aria-hidden="true">→</span>
@@ -452,7 +453,7 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
               <span className="feed-map-count">
                 {filteredEvents.length} pinos
               </span>
-              <a className="feed-map-expand" href="#/mapa">
+              <a className="feed-map-expand" href="/mapa">
                 Tela cheia
               </a>
             </div>

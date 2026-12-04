@@ -1,7 +1,7 @@
 # Fotos de São Luís
 
 Esta pasta contém as **34 fotos** usadas pela home editorial e pelo feed do
-`site_teste`. Todas vieram do Wikimedia Commons sob licenças livres (CC0,
+`design_cordel`. Todas vieram do Wikimedia Commons sob licenças livres (CC0,
 domínio público, CC BY ou CC BY-SA).
 
 O crédito completo de cada arquivo está em:

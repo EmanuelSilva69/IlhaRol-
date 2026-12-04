@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>IlhaRolê: Relatório Técnico de Entrega</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Bitter:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="relatorio.css">
+</head>
+<body>
+
+<section class="cover">
+  <div>
+    <div class="kicker">Universidade Federal do Maranhão · Desenvolvimento Web</div>
+    <h1>IlhaRolê</h1>
+    <div class="lead">Relatório técnico de entrega. Agenda cultural, mapa e comunidade de São Luís do Maranhão.</div>
+  </div>
+  <div>
+    <div class="meta">
+      <div><b>Entrega</b>Relatório, código-fonte e repositório<br>3 de dezembro de 2026</div>
+      <div><b>Repositório</b><a href="https://github.com/EmanuelSilva69/IlhaRol-" style="color:#f2e8d4">https://github.com/EmanuelSilva69/IlhaRol-</a></div>
+      <div><b>Aplicação publicada</b>ilharole.vercel.app</div>
+      <div><b>Curso</b>Engenharia da Computação, UFMA</div>
+    </div>
+    <div class="names">
+      <span>Emanuel Lopes Silva</span><span>José Nunes de Sousa Neto</span><span>Josuel Pinheiro Barros Junior</span><span>Leonidas Ferreira da Silva Serra</span><span>Marcos Vinicius Jansem Oliveira</span><span>Thales Aymar Fortes de Souza</span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>1. Visão geral</h2>
+  <p class="lead">O IlhaRolê reúne eventos culturais de São Luís em uma agenda com mapa, favoritos, avaliações, denúncias e publicação de eventos por produtores locais.</p>
+  <p>A entrega tem duas partes. O aplicativo principal, em <code>codigo/frontend</code> e <code>codigo/backend</code>, é a implementação integrada à API e ao PostgreSQL. A aplicação publicada em <code>codigo/design_cordel</code> é o front-end que roda em <a href="https://ilharole.vercel.app">ilharole.vercel.app</a>: mantém os fluxos essenciais com estado no navegador e apresenta a proposta visual do projeto. As capturas deste relatório vêm dessa aplicação; as regras de persistência e autenticação do aplicativo principal continuam no back-end.</p>
+  <p>O catálogo reúne <strong>40 eventos</strong> distribuídos em <strong>20 bairros</strong> de São Luís. Foram mapeados <strong>15 requisitos funcionais</strong>, sendo 7 essenciais, e todos os 15 estão concluídos. O front-end tem <strong>102 testes automatizados em 20 arquivos</strong>; o typecheck e o build estão limpos; a auditoria de 37 visitas de rota, em dois temas e dois tamanhos, não encontrou imagens quebradas, overflow horizontal, IDs duplicados ou erros de console.</p>
+  <div class="box"><strong>Resultado:</strong> 15 de 15 requisitos funcionais concluídos, incluindo a redefinição de senha do RF09, o mapa em tela cheia e a geolocalização. A seção 3 detalha cada RF e a seção 6 resume a sprint.</div>
+  <h3>Como ler as capturas</h3>
+  <p>As telas foram registradas em 3/12/2026, em 1440×900 no desktop e 390×844 no mobile. A seção 4 reúne as fichas; a seção 5 explica as regras de avaliação.</p>
+</section>
+
+<section class="section">
+  <h2>2. Stack e arquitetura</h2>
+  <table>
+    <tr><th>Camada</th><th>Tecnologia</th></tr>
+    <tr><td>Aplicação principal</td><td>React 19, TypeScript, Vite 8, Tailwind 4 e Leaflet 1.9</td></tr>
+    <tr><td>Mapa</td><td>Leaflet com tiles raster do CARTO: Voyager, Dark Matter, Positron, Cordel e Azulejo; geolocalização e distância por Haversine</td></tr>
+    <tr><td>Aplicação publicada</td><td>React 19, TypeScript, Vite 8, Tailwind 4, temas Cordel e Tinta, rotas limpas e Vitest</td></tr>
+    <tr><td>API</td><td>FastAPI, SQLAlchemy, JWT, Argon2 e validação Pydantic</td></tr>
+    <tr><td>Banco</td><td>PostgreSQL com migrações, seeds, índices e restrições de unicidade</td></tr>
+    <tr><td>Infraestrutura</td><td>Docker Compose, Caddy com HTTPS, GitHub Actions e Vercel</td></tr>
+  </table>
+  <h3>Fluxo do sistema</h3>
+  <p>O visitante encontra eventos no Feed, filtra por bairro, categoria ou período, abre a ficha com mapa e salva o evento. A rota /mapa oferece o mesmo catálogo em tela cheia, com painel de camadas expansível, prévia do pino e distância até a posição do usuário. O produtor publica, edita e cancela suas próprias publicações e escolhe o ponto exato do evento em um minimapa. Eventos realizados recebem avaliações; qualquer conteúdo pode ser denunciado. O perfil reúne dados, agenda, avaliações, publicações, alertas, denúncias e segurança.</p>
+  <h3>Mapa do código</h3>
+  <table>
+    <tr><th>Pasta</th><th>Conteúdo</th></tr>
+    <tr><td><code>codigo/frontend</code></td><td>Aplicação React integrada à API</td></tr>
+    <tr><td><code>codigo/backend</code></td><td>API FastAPI, serviços, segurança e testes</td></tr>
+    <tr><td><code>codigo/devops</code></td><td>Docker, migrações, seeds e scripts de banco</td></tr>
+    <tr><td><code>codigo/design_cordel</code></td><td>Front-end publicado em ilharole.vercel.app, com os temas Cordel e Tinta</td></tr>
+    <tr><td><code>codigo/openspec</code></td><td>Especificações e histórico de mudanças</td></tr>
+  </table>
+  <h3>Execução</h3>
+  <p><strong>Aplicação principal:</strong> copie <code>devops/.env.example</code> para <code>devops/.env</code>, execute <code>docker compose -f devops/docker-compose.yml up -d</code> e, se precisar reconstruir as imagens, rode <code>docker compose -f devops/docker-compose.yml build</code> antes. Em seguida, rode as migrações e o seed. O front-end fica em <code>localhost:5173</code> e a API em <code>localhost:8000</code>. Conta demo: <code>produtor@example.com</code> e <code>demo1234</code>.</p>
+  <p><strong>Aplicação publicada:</strong> entre em <code>codigo/design_cordel</code>, rode <code>npm install</code> e <code>npm run dev</code>. O roteador usa History API, então as rotas abrem direto em <code>/mapa</code>, <code>/redefinir-senha</code> e <code>/evento/:id</code>; URLs antigas com <code>#/</code> são convertidas automaticamente. Sem <code>VITE_API_URL</code>, a aplicação usa <code>http://localhost:8000</code> apenas em desenvolvimento e cai no estado local quando a API não responde. A publicação está em <a href="https://ilharole.vercel.app">ilharole.vercel.app</a>.</p>
+</section>
+
+<section class="section">
+  <h2>3. Requisitos funcionais</h2>
+  <p>Os 15 RFs do PRD v2 estão listados abaixo. Todos os 15 estão concluídos; os sete essenciais estão identificados na coluna de prioridade.</p>
+  <table>
+    <tr><th>RF</th><th>Prioridade</th><th>Requisito</th><th>Status</th><th>Onde verificar</th></tr>
+    <tr><td><b>RF01a</b></td><td>Essencial</td><td>Cadastro, login, sessão e logout</td><td>Concluído</td><td>Login e cadastro; JWT no app principal e sessão local na aplicação publicada</td></tr><tr><td><b>RF01b</b></td><td>Importante</td><td>Perfil: nome, bairro, bio e interesses</td><td>Concluído</td><td>Perfil, dados; persistência local e PostgreSQL</td></tr><tr><td><b>RF02</b></td><td>Essencial</td><td>Publicar evento com data futura</td><td>Concluído</td><td>Organizador; API valida data e vínculo com o criador</td></tr><tr><td><b>RF03</b></td><td>Essencial</td><td>Feed com busca e filtros simultâneos</td><td>Concluído</td><td>Feed; texto, bairro, categoria, período e estado vazio</td></tr><tr><td><b>RF04</b></td><td>Essencial</td><td>Detalhes com mapa e status</td><td>Concluído</td><td>Detalhe; Leaflet, endereço, cancelado e 404</td></tr><tr><td><b>RF05</b></td><td>Essencial</td><td>Favoritar e remover da agenda</td><td>Concluído</td><td>Feed e detalhe; agenda pessoal</td></tr><tr><td><b>RF06</b></td><td>Importante</td><td>Avaliar evento realizado, nota 1 a 5</td><td>Concluído</td><td>Detalhe e perfil; API bloqueia futuro, cancelado e duplicidade</td></tr><tr><td><b>RF07</b></td><td>Essencial</td><td>Gerenciar, editar e cancelar eventos próprios</td><td>Concluído</td><td>Organizador; PATCH e cancelamento preservam a ficha</td></tr><tr><td><b>RF08</b></td><td>Desejável</td><td>Alertas de novos eventos compatíveis</td><td>Concluído no back-end</td><td>Notificações por bairro e interesses</td></tr><tr><td><b>RF09</b></td><td>Importante</td><td>Recuperar acesso por link único</td><td>Concluído</td><td>Tela /redefinir-senha; token com expiração, API e fallback local</td></tr><tr><td><b>RF10</b></td><td>Essencial</td><td>Agenda pessoal cronológica</td><td>Concluído</td><td>Minha agenda e perfil; estado vazio</td></tr><tr><td><b>RF11</b></td><td>Importante</td><td>Avisos de alteração e cancelamento</td><td>Concluído no back-end</td><td>Notificações para favoritos</td></tr><tr><td><b>RF12</b></td><td>Desejável</td><td>Preferências de alertas</td><td>Concluído</td><td>Perfil, notificações; flags persistidas</td></tr><tr><td><b>RF13</b></td><td>Importante</td><td>Compartilhar link público</td><td>Concluído</td><td>Detalhe; clipboard com fallback e URL canônica</td></tr><tr><td><b>RF14</b></td><td>Importante</td><td>Denunciar evento ou avaliação</td><td>Concluído</td><td>Modal de denúncia; moderação no app principal</td></tr>
+  </table>
+  <div class="box"><strong>Requisitos funcionais:</strong> 15 de 15 concluídos, inclusive RF09. A redefinição de senha aceita token por link ou digitação, valida a nova senha e mantém o fallback local quando a API está offline.</div>
+  <h3>Requisitos não funcionais</h3>
+  <ul>
+    <li><strong>Responsividade:</strong> 320, 360 e 390 px sem overflow; Feed mobile com barra superior compactada e alternador Lista/Mapa; mapa em tela cheia com altura exata de viewport.</li>
+    <li><strong>Acessibilidade:</strong> um h1 por rota, labels em todos os campos, foco visível, contraste AA, IDs únicos e respeito a movimento reduzido. O painel do mapa usa <code>aria-expanded</code>, foco gerenciado e fechamento por Esc.</li>
+    <li><strong>Desempenho:</strong> carregamento sob demanda das imagens, divisão de código, mapa em chunk separado e tiles escuros nativos. O chunk principal fica em 317 kB.</li>
+    <li><strong>Rotas:</strong> History API com <code>pushState</code> e <code>popstate</code>, rewrite SPA na Vercel e conversão automática de URLs antigas com hash.</li>
+    <li><strong>Privacidade:</strong> perfil protegido sem sessão, denunciante oculto no conteúdo público e dados de demonstração restritos ao navegador.</li>
+  </ul>
+</section>
+
+<section class="section">
+  <h2>4. Telas e funções</h2>
+  <p>As capturas estão agrupadas por assunto. Cada ficha indica a tela, o requisito que ela comprova e o comportamento observado.</p>
+
+<div class="screens-page first">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">01</span><h3>Home</h3><span class="rf">RF03, RF04</span></div>
+      <img src="prints/01_home.jpg" alt="Home">
+      <p>A Home apresenta a proposta editorial e leva ao Feed, ao mapa e à publicação. O hero, o manifesto e os circuitos resumem a cidade e introduzem os RF03 e RF04.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">02</span><h3>Tema Tinta</h3><span class="rf">RNF de identidade visual</span></div>
+      <img src="prints/25_tema_tinta.jpg" alt="Tema Tinta">
+      <p>O tema Tinta reaplica os mesmos componentes sobre fundo escuro, com contraste alto e mapa escuro nativo. A preferência fica salva no navegador e a troca ocorre no cabeçalho.</p>
+    </article>
+</div>
+<div class="screens-page mobile-page"><div class="mobile-row">
+    <article class="screen-card compact">
+      <div class="screen-head"><span class="num">03</span><h3>Home no mobile</h3><span class="rf">RNF de responsividade</span></div>
+      <img src="prints/03_home_mobile.jpg" alt="Home no mobile">
+      <p>Em 390 px, a Home reorganiza hero, texto e imagens em coluna única, sem rolagem horizontal. O menu vira drawer e a leitura continua legível.</p>
+    </article>
+    <article class="screen-card compact">
+      <div class="screen-head"><span class="num">04</span><h3>Filtros do Feed no mobile</h3><span class="rf">RF03</span></div>
+      <img src="prints/05_feed_filtros_mobile.jpg" alt="Filtros do Feed no mobile">
+      <p>A barra superior do Feed fica em 52 px, com busca, botão Filtros e alternador Lista/Mapa. O painel aberto reúne bairro, categoria e período.</p>
+    </article>
+    <article class="screen-card compact">
+      <div class="screen-head"><span class="num">05</span><h3>Feed no mobile</h3><span class="rf">RF03, RF04</span></div>
+      <img src="prints/26_feed_mobile.jpg" alt="Feed no mobile">
+      <p>A lista usa uma coluna, cards com foto 16/10 e ações compactas. O mapa é acessado pelo alternador e mantém os filtros aplicados.</p>
+    </article></div>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">06</span><h3>Galeria da ilha</h3><span class="rf">RF03, RNF de identidade visual</span></div>
+      <img src="prints/02_home_galeria.jpg" alt="Galeria da ilha">
+      <p>O reel horizontal reúne lugares e cenas de São Luís, com pausa no hover e legendas. Os emblemas vetoriais e o ticker completam a apresentação da cena local.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">07</span><h3>Créditos das fotos</h3><span class="rf">RNF de licenciamento</span></div>
+      <img src="prints/23_creditos.jpg" alt="Créditos das fotos">
+      <p>Os créditos listam as 34 fotos com local, autor, licença e link para o Wikimedia Commons. As imagens são locais e o crédito acompanha cada arquivo.</p>
+    </article>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">08</span><h3>Feed e mapa</h3><span class="rf">RF03, RF04, RF05</span></div>
+      <img src="prints/04_feed.jpg" alt="Feed e mapa">
+      <p>O Feed combina 40 eventos em 20 bairros, filtros e mapa Voyager do CARTO. O seletor de temas troca o basemap; passar o mouse no card destaca o pino correspondente e salvar leva o evento à agenda pessoal.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">09</span><h3>Feed sem resultados</h3><span class="rf">RF03</span></div>
+      <img src="prints/06_feed_vazio.jpg" alt="Feed sem resultados">
+      <p>Quando a busca não encontra eventos, a tela explica o resultado e oferece limpar os filtros. O estado vazio segue o critério de aceite do RF03.</p>
+    </article>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">10</span><h3>Detalhe do evento</h3><span class="rf">RF04, RF05, RF13, RF14</span></div>
+      <img src="prints/07_evento.jpg" alt="Detalhe do evento">
+      <p>A ficha traz foto, organizador, data, local, situação, ações e mapa. Compartilhar e denunciar ficam junto do favorito, com link público e registro de moderação.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">11</span><h3>Avaliações do evento</h3><span class="rf">RF06</span></div>
+      <img src="prints/08_evento_avaliacoes.jpg" alt="Avaliações do evento">
+      <p>O formulário aparece apenas em evento realizado e é bloqueado depois da primeira avaliação. A lista pública mostra autor, nota, comentário e data.</p>
+    </article>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">12</span><h3>Evento cancelado</h3><span class="rf">RF04, RF07</span></div>
+      <img src="prints/09_evento_cancelado.jpg" alt="Evento cancelado">
+      <p>O evento cancelado mantém a ficha, recebe a marca CANCELADO e não oferece avaliação. O organizador altera o status sem apagar o registro.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">13</span><h3>Denúncia de conteúdo</h3><span class="rf">RF14</span></div>
+      <img src="prints/10_evento_denuncia.jpg" alt="Denúncia de conteúdo">
+      <p>O modal pergunta o que será denunciado, o motivo e a descrição. O conteúdo permanece visível até a análise da moderação e o denunciante não é exposto.</p>
+    </article>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">14</span><h3>Login</h3><span class="rf">RF01a, RF09</span></div>
+      <img src="prints/11_login.jpg" alt="Login">
+      <p>Login e cadastro dividem a tela com a foto e a chamada editorial. O acesso de demonstração entra em um clique e a recuperação de senha fica no próprio formulário.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">15</span><h3>Cadastro</h3><span class="rf">RF01a, RF01b</span></div>
+      <img src="prints/12_cadastro.jpg" alt="Cadastro">
+      <p>O cadastro coleta nome, e-mail, senha, bairro e interesses, com opção de produtor cultural. A conta local já entra autenticada e persiste no navegador.</p>
+    </article>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">16</span><h3>Redefinição de senha</h3><span class="rf">RF09</span></div>
+      <img src="prints/29_redefinir_senha.jpg" alt="Redefinição de senha">
+      <p>A rota /redefinir-senha recebe o token pela query string ou por digitação, valida nova senha e confirmação com no mínimo 8 caracteres e conclui com feedback antes de voltar ao login. O fluxo usa a API quando online e o token local com expiração quando não há rede.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">17</span><h3>Minha agenda</h3><span class="rf">RF05, RF10</span></div>
+      <img src="prints/14_agenda.jpg" alt="Minha agenda">
+      <p>A agenda ordena os favoritos por data e mostra miniatura, local e ações. Sem favoritos, exibe o estado vazio previsto no RF10.</p>
+    </article>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">18</span><h3>Área do organizador</h3><span class="rf">RF02, RF07</span></div>
+      <img src="prints/15_organizador.jpg" alt="Área do organizador">
+      <p>O organizador publica com capa sugerida ou URL, data futura, local e bairro. A lista permite editar e cancelar apenas os próprios eventos.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">19</span><h3>Perfil, dados</h3><span class="rf">RF01b, RF12</span></div>
+      <img src="prints/16_perfil_dados.jpg" alt="Perfil, dados">
+      <p>O resumo reúne nome, papel, bairro, bio e totais. Nome, bairro e interesses são editáveis; e-mail e tipo de conta ficam somente leitura.</p>
+    </article>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">20</span><h3>Perfil, minha agenda</h3><span class="rf">RF05, RF10</span></div>
+      <img src="prints/17_perfil_agenda.jpg" alt="Perfil, minha agenda">
+      <p>A aba repete a lista cronológica de favoritos dentro do perfil, com acesso direto à ficha de cada evento.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">21</span><h3>Perfil, avaliações</h3><span class="rf">RF06</span></div>
+      <img src="prints/18_perfil_avaliacoes.jpg" alt="Perfil, avaliações">
+      <p>A conta de demonstração avaliou a Feirinha São Luís. A aba mostra a nota, o comentário e a data, comprovando o histórico de avaliações.</p>
+    </article>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">22</span><h3>Perfil, meus eventos</h3><span class="rf">RF07</span></div>
+      <img src="prints/19_perfil_eventos.jpg" alt="Perfil, meus eventos">
+      <p>O evento Sarau da Ilha no Reviver foi publicado pela conta demo e aparece em Meus eventos com data, situação e atalho de gestão.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">23</span><h3>Perfil sem sessão</h3><span class="rf">RF01a</span></div>
+      <img src="prints/24_perfil_convidado.jpg" alt="Perfil sem sessão">
+      <p>Sem sessão, o perfil não exibe dados fixos: mostra o convite para entrar ou usar a conta demo. A rota protegida atende ao RF01a.</p>
+    </article>
+</div>
+<div class="screens-page mobile-page"><div class="mobile-row">
+    <article class="screen-card compact">
+      <div class="screen-head"><span class="num">24</span><h3>Perfil, notificações</h3><span class="rf">RF08, RF11, RF12</span></div>
+      <img src="prints/20_perfil_notificacoes.jpg" alt="Perfil, notificações">
+      <p>A central separa avisos não lidos, permite marcar todos como lidos e editar preferências de novos eventos e alterações.</p>
+    </article>
+    <article class="screen-card compact">
+      <div class="screen-head"><span class="num">25</span><h3>Perfil, denúncias</h3><span class="rf">RF14</span></div>
+      <img src="prints/21_perfil_denuncias.jpg" alt="Perfil, denúncias">
+      <p>A aba lista alvo, motivo, descrição e status de moderação. O denunciante não aparece no conteúdo público.</p>
+    </article>
+    <article class="screen-card compact">
+      <div class="screen-head"><span class="num">26</span><h3>Perfil, segurança</h3><span class="rf">RF01a, RF09</span></div>
+      <img src="prints/22_perfil_seguranca.jpg" alt="Perfil, segurança">
+      <p>A troca de senha valida senha atual, nova senha e confirmação. No modo local a conta do navegador é atualizada; no app principal a operação passa pela API.</p>
+    </article></div>
+</div>
+<div class="screens-page">
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">27</span><h3>Mapa em tela cheia</h3><span class="rf">RF03, RF04</span></div>
+      <img src="prints/27_mapa.jpg" alt="Mapa em tela cheia">
+      <p>A rota /mapa ocupa a viewport inteira, sem rodapé nem rolagem, e mostra os 40 rolês de São Luís. O painel CAMADAS E FILTROS fica recolhido em 46 px e expande para 330 px no hover ou no foco, com busca, as 10 categorias, bairro, período, toggles e os 5 estilos CARTO.</p>
+    </article>
+    <article class="screen-card">
+      <div class="screen-head"><span class="num">28</span><h3>Prévia do pino e GPS</h3><span class="rf">RF04, RF05</span></div>
+      <img src="prints/28_mapa_preview.jpg" alt="Prévia do pino e GPS">
+      <p>Perto de mim usa a geolocalização do navegador, desenha o marcador do usuário e calcula a distância por Haversine. Ao selecionar um pino, o card editorial mostra foto, status, data, bairro, distância, salvar na agenda e o link para a ficha.</p>
+    </article>
+</div>
+</section>
+
+<section class="section">
+  <h2>5. Módulo de avaliações pós-evento</h2>
+  <p>A especificação de avaliações da seção 6.4 do PRD pede nota e comentário apenas depois da realização do evento, com uma avaliação por usuário. O módulo foi implementado no aplicativo principal e reproduzido na aplicação publicada para demonstração.</p>
+  <table>
+    <tr><th>Regra</th><th>Implementação</th><th>Teste ou tela</th></tr>
+    <tr><td>Somente evento realizado</td><td>O formulário só é exibido quando o status é REALIZADO e some após a primeira avaliação do usuário. Eventos futuros e cancelados mantêm a ficha sem o campo.</td><td>Telas 11 e 12; <code>EventDetailsPage.tsx</code>; API devolve 400 para futuro e cancelado.</td></tr>
+    <tr><td>Nota inteira de 1 a 5</td><td>Seletor de 1 a 5 estrelas; o schema da API valida o intervalo e devolve 422 fora da faixa.</td><td><code>test_review_rating_out_of_range_returns_422</code></td></tr>
+    <tr><td>Comentário textual</td><td>O formulário exige comentário; a API persiste o texto e o devolve na listagem pública com autor, nota e data.</td><td>Tela 11; <code>test_review_past_event_returns_201</code></td></tr>
+    <tr><td>Uma avaliação por usuário e evento</td><td>Restrição <code>UNIQUE (event_id, user_id)</code> em <code>app.reviews</code>; a API devolve 409 em duplicidade.</td><td><code>0001_domain_schema.sql</code>; <code>test_review_duplicate_returns_409</code></td></tr>
+    <tr><td>Autenticação obrigatória</td><td>A rota exige JWT. Sem sessão, a API devolve 401 e a interface convida a entrar.</td><td><code>test_review_requires_authentication</code></td></tr>
+    <tr><td>Evento inexistente</td><td>A API devolve 404 padronizado e a ficha mostra o estado de evento não encontrado.</td><td><code>test_review_unknown_event_returns_404</code></td></tr>
+    <tr><td>Listagem pública</td><td>A ficha lista autor, nota, comentário e data; o perfil lista as avaliações do próprio usuário.</td><td>Telas 11 e 21; <code>test_list_reviews_of_event</code></td></tr>
+  </table>
+  <p>As regras ficam no back-end. A aplicação publicada usa o mesmo fluxo visual com estado no navegador, o que permite demonstrar a avaliação sem depender da API durante a apresentação.</p>
+  <h3>Evidências de teste</h3>
+  <p>Os testes de interação cobrem avaliação em evento passado, evento futuro, evento cancelado, duplicidade, nota fora da faixa, falta de autenticação, evento inexistente e listagem pública. A tabela acima aponta o nome de cada teste para facilitar a conferência no repositório.</p>
+</section>
+
+<section class="sprint">
+  <h2>6. Acompanhamento da sprint</h2>
+  <p><strong>Período:</strong> 1 a 3 de dezembro de 2026. <strong>Meta:</strong> fechar os 15 requisitos funcionais, publicar rotas limpas e validar mapa, geolocalização e redefinição de senha.</p>
+  <div class="sprint-grid">
+    <div>
+      <h3>Planejado</h3>
+      <ul>
+        <li>Migrar do hash para URLs limpas com History API e rewrite SPA.</li>
+        <li>Expor a redefinição de senha do RF09 com API e fallback local.</li>
+        <li>Adicionar Perto de mim e distância no mapa.</li>
+        <li>Adicionar seletor de pino no formulário do organizador.</li>
+        <li>Atualizar testes, relatório e PDF da entrega.</li>
+      </ul>
+      <h3>Entregue</h3>
+      <ul>
+        <li>Rotas limpas com compatibilidade para URLs antigas com # e rewrite na Vercel.</li>
+        <li>Tela /redefinir-senha com token por query string, validação e retorno ao login.</li>
+        <li>Perto de mim com marcador próprio, Haversine e toasts de permissão.</li>
+        <li>Minimapa arrastável no organizador, busca no Nominatim e coordenadas persistidas.</li>
+        <li>102 testes em 20 arquivos, typecheck e build limpos.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="metric"><b>102</b>testes automatizados em 20 arquivos</div>
+      <div class="metric"><b>0</b>erros de typecheck e build</div>
+      <div class="metric"><b>37</b>visitas de rota auditadas em dois temas</div>
+      <div class="metric"><b>40</b>eventos distribuídos em 20 bairros</div>
+      <div class="metric"><b>15/15</b>requisitos funcionais concluídos</div>
+      <h3>Riscos e bloqueios</h3>
+      <ul>
+        <li>Nominatim e tiles dependem de rede; a falha é silenciosa e o formulário continua utilizável.</li>
+        <li>O GPS exige HTTPS ou localhost e permissão; a recusa é tratada com toast.</li>
+        <li>A versão publicada mantém o estado no navegador; a API segue no app principal.</li>
+      </ul>
+      <h3>Próximo ciclo</h3>
+      <ul>
+        <li>Levar a persistência local ao aplicativo principal como modo offline.</li>
+        <li>Ampliar os testes de ponta a ponta de mapa e organizador.</li>
+        <li>Revisar limites de requisição do Nominatim em produção.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>7. Estudo visual e interface de demonstração</h2>
+  <p>A aplicação publicada em <code>design_cordel</code> foi usada para testar a proposta visual do IlhaRolê antes de levá-la ao aplicativo principal. Ela tem dois temas, Cordel e Tinta, e componentes próprios de tipografia, galeria, mapa e formulários.</p>
+  <div class="grid2">
+    <div><h3>Cordel</h3><p>Papel, tinta, vermelho de cordel, Anton, Bitter e IBM Plex Mono. A textura de papel e os ornamentos vetoriais reforçam a referência à xilogravura.</p></div>
+    <div><h3>Tinta</h3><p>Fundo escuro, contraste alto, mapa CartoDB escuro e os mesmos componentes com outra paleta. A preferência fica salva no navegador.</p></div>
+  </div>
+  <h3>O que foi verificado</h3>
+  <ul>
+    <li>Home, Feed, detalhe, avaliações, evento cancelado, denúncia, login, cadastro, redefinição, agenda, organizador, perfil, mapa e créditos.</li>
+    <li>Rotas limpas em <code>/mapa</code>, <code>/redefinir-senha</code> e <code>/evento/:id</code>, com conversão automática das URLs antigas com hash.</li>
+    <li>Circunflexo de ILHAROLÊ sem corte, manifesto com entrelinha 1.08 e espaço mínimo de 1 rem após os eyebrows.</li>
+    <li>Mapa em tela cheia com painel de 46 px que expande para 330 px no hover, respeito a movimento reduzido, card de prévia e marcador de GPS.</li>
+    <li>Mapa com seletor animado de cinco temas CARTO: Voyager, Noturno, Papel, Cordel e Azulejo, com troca automática entre Cordel e Tinta.</li>
+    <li>Contraste de 5,15:1 para o ocre no tema Cordel, 8,52:1 para o dourado sobre tinta e marca pequena em 10,88 px.</li>
+    <li>Apenas uma imagem com prioridade alta na Home; as demais usam carregamento sob demanda. Build sem chunk acima de 500 kB, com Leaflet separado e principal em 317 kB.</li>
+    <li>Auditoria de 37 visitas de rota, em Cordel e Tinta, sem imagens quebradas, overflow, IDs duplicados ou erros de console.</li>
+  </ul>
+  <p>As capturas desta seção estão nas telas 01 a 28. O código correspondente fica em <code>codigo/design_cordel</code>; a aplicação integrada à API fica em <code>codigo/frontend</code> e <code>codigo/backend</code>.</p>
+</section>
+
+<section class="section">
+  <h2>8. Repositório e entrega</h2>
+  <table>
+    <tr><th>Item</th><th>Conteúdo</th></tr>
+    <tr><td>Repositório público</td><td><a href="https://github.com/EmanuelSilva69/IlhaRol-">https://github.com/EmanuelSilva69/IlhaRol-</a></td></tr>
+    <tr><td>Aplicação publicada</td><td><a href="https://ilharole.vercel.app">https://ilharole.vercel.app</a></td></tr>
+    <tr><td>Pacote</td><td><code>relatorio.pdf</code>, <code>codigo/</code> e <code>repositorio.txt</code></td></tr>
+    <tr><td>Código</td><td>Sem <code>node_modules</code>, <code>.git</code>, <code>dist</code>, prints ou arquivos <code>.env</code> reais</td></tr>
+  </table>
+  <p>O arquivo <code>repositorio.txt</code> contém o link do repositório público. O pacote inclui o aplicativo principal e a aplicação publicada usada nas capturas.</p>
+  <h3>Checklist de verificação</h3>
+  <table>
+    <tr><th>Item</th><th>Resultado</th></tr>
+    <tr><td>Typecheck</td><td>Sem erros</td></tr>
+    <tr><td>Testes do front-end</td><td>102 aprovados em 20 arquivos</td></tr>
+    <tr><td>Build</td><td>Sem chunk acima de 500 kB</td></tr>
+    <tr><td>Auditoria de telas</td><td>37 visitas de rota sem imagens quebradas, overflow, IDs duplicados ou erros de console</td></tr>
+    <tr><td>Requisitos</td><td>15 RFs concluídos, sendo 7 essenciais</td></tr>
+    <tr><td>Pacote de código</td><td>Sem node_modules, .git, dist, prints ou .env reais</td></tr>
+    <tr><td>Link público</td><td><a href="https://ilharole.vercel.app">https://ilharole.vercel.app</a></td></tr>
+  </table>
+  <div class="doc-footer">IlhaRolê · Relatório Técnico · 3/12/2026 · Emanuel Lopes Silva, José Nunes de Sousa Neto, Josuel Pinheiro Barros Junior, Leonidas Ferreira da Silva Serra, Marcos Vinicius Jansem Oliveira, Thales Aymar Fortes de Souza</div>
+</section>
+
+</body>
+</html>

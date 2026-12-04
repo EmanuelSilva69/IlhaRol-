@@ -177,3 +177,37 @@
     transition: none;
   }
 }
+
+/* Posição do usuário ("Perto de mim") ------------------------------ */
+
+.user-location-marker {
+  background: transparent;
+  border: 0;
+}
+
+.user-location-marker__dot {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 1px;
+  border: 3px solid var(--bg, #f2e8d4);
+  border-radius: 50%;
+  background: var(--accent, #a3261b);
+  box-shadow: 0 0 0 1px var(--ink, #17110d);
+}
+
+.user-location-marker__dot::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border: 2px solid color-mix(in srgb, var(--accent, #a3261b) 65%, transparent);
+  border-radius: 50%;
+  animation: ir-user-radar 2s ease-out infinite;
+}
+
+@keyframes ir-user-radar {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  70% { transform: scale(1.25); opacity: 0; }
+  100% { transform: scale(1.25); opacity: 0; }
+}

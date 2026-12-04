@@ -19,7 +19,7 @@ export function ProfileReviewsTab({ reviews }: ProfileReviewsTabProps) {
         <ProfileEmptyState
           title="Nenhuma avaliação registrada"
           description="A avaliação fica disponível apenas em eventos com situação REALIZADO."
-          actionHref="#/evento/gastronomia-2"
+          actionHref="/evento/gastronomia-2"
           actionLabel="Ver evento realizado"
         />
       ) : (
@@ -28,7 +28,7 @@ export function ProfileReviewsTab({ reviews }: ProfileReviewsTabProps) {
             <article key={review.id} className="profile-card">
               <div className="profile-card__head">
                 <a
-                  href={`#/evento/${event.id}`}
+                  href={`/evento/${event.id}`}
                   className="profile-card__link"
                 >
                   {event.title}

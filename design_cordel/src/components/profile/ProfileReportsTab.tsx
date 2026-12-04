@@ -21,7 +21,7 @@ export function ProfileReportsTab({ reports }: ProfileReportsTabProps) {
         <ProfileEmptyState
           title="Nenhuma denúncia registrada"
           description="Você pode denunciar um evento ou comentário diretamente na ficha do evento."
-          actionHref="#/feed"
+          actionHref="/feed"
           actionLabel="Explorar eventos"
         />
       ) : (
@@ -41,7 +41,7 @@ export function ProfileReportsTab({ reports }: ProfileReportsTabProps) {
 
               <h3 className="profile-card__title profile-card__title--tight">
                 <a
-                  href={`#/evento/${report.eventId}`}
+                  href={`/evento/${report.eventId}`}
                   className="profile-card__underline"
                 >
                   {report.eventTitle}

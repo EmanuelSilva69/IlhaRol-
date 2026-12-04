@@ -24,7 +24,7 @@ export function ProfileEventsTab({ myEvents }: ProfileEventsTabProps) {
         <ProfileEmptyState
           title="Nenhum evento publicado"
           description="Publique sua primeira atração cultural e acompanhe o status na área do organizador."
-          actionHref="#/organizador"
+          actionHref="/organizador"
           actionLabel="Publicar evento"
         />
       ) : (
@@ -39,7 +39,7 @@ export function ProfileEventsTab({ myEvents }: ProfileEventsTabProps) {
               </div>
 
               <h3 className="profile-card__title">
-                <a href={`#/evento/${event.id}`}>{event.title}</a>
+                <a href={`/evento/${event.id}`}>{event.title}</a>
               </h3>
 
               <p className="profile-card__meta">
@@ -49,13 +49,13 @@ export function ProfileEventsTab({ myEvents }: ProfileEventsTabProps) {
 
               <div className="profile-card__actions">
                 <a
-                  href={`#/evento/${event.id}`}
+                  href={`/evento/${event.id}`}
                   className="profile-btn profile-btn--ghost profile-btn--sm"
                 >
                   Ver ficha
                 </a>
                 <a
-                  href="#/organizador"
+                  href="/organizador"
                   className="profile-btn profile-btn--primary profile-btn--sm"
                 >
                   Gerenciar

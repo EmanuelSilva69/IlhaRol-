@@ -36,7 +36,7 @@ export function ProfileAgendaTab({
         <ProfileEmptyState
           title="Nenhum evento salvo"
           description="Use o botão “Tenho interesse” no feed ou na ficha de um evento para montar sua agenda."
-          actionHref="#/feed"
+          actionHref="/feed"
           actionLabel="Explorar eventos"
         />
       ) : (
@@ -51,7 +51,7 @@ export function ProfileAgendaTab({
               </div>
 
               <h3 className="profile-card__title">
-                <a href={`#/evento/${event.id}`}>{event.title}</a>
+                <a href={`/evento/${event.id}`}>{event.title}</a>
               </h3>
 
               <p className="profile-card__meta">
@@ -61,7 +61,7 @@ export function ProfileAgendaTab({
 
               <div className="profile-card__actions">
                 <a
-                  href={`#/evento/${event.id}`}
+                  href={`/evento/${event.id}`}
                   className="profile-btn profile-btn--ghost profile-btn--sm"
                 >
                   Ver detalhes

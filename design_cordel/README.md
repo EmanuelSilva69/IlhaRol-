@@ -1,4 +1,4 @@
-# IlhaRolê — site_teste
+# IlhaRolê — design_cordel
 
 Cópia independente do front-end do IlhaRolê para experimentar a direção
 **Xilogravura / Cordel**: papel, tinta preta, vermelho de cordel e tipografia
@@ -7,16 +7,14 @@ condensada. O `frontend/` original continua intocado.
 Este diretório é um app Vite próprio, na porta **5174**, e roda sozinho com
 dados mockados.
 
-O probe automático da API vem **desligado** por padrão, então o console fica
-limpo quando o back-end não está no ar. Login, cadastro, favoritos e demais
-ações autenticadas continuam batendo em `http://localhost:8000` quando você usa
-a interface. Para carregar o feed público direto da API, defina
-`VITE_API_AUTO=true` em um `.env` local.
+A aplicação lê `VITE_API_URL` quando definida. Sem a variável, usa
+`http://localhost:8000` apenas em desenvolvimento e cai no estado local quando a
+API não responde, então o console fica limpo durante a apresentação.
 
 ## Rodar
 
 ```bash
-cd site_teste
+cd design_cordel
 npm install
 npm run dev
 ```
@@ -33,14 +31,16 @@ npm run preview # preview na 5174
 
 | Rota | Conteúdo |
 | --- | --- |
-| `#/home` (padrão) | Home editorial: hero, rolês, manifesto, circuitos, cena, galeria e portal |
-| `#/feed` | Feed, filtros combinados e mapa Leaflet |
-| `#/evento/:id` | Detalhes do evento, avaliações e denúncia |
-| `#/login` | Login e cadastro |
-| `#/minha-agenda` | Agenda pessoal e avisos |
-| `#/organizador` | Publicar e gerenciar eventos |
-| `#/perfil` | Perfil, notificações, denúncias e segurança |
-| `#/creditos` | Créditos e licenças das fotos |
+| `/` (padrão) | Home editorial: hero, rolês, manifesto, circuitos, cena, galeria e portal |
+| `/feed` | Feed, filtros combinados e mapa Leaflet |
+| `/evento/:id` | Detalhes do evento, avaliações e denúncia |
+| `/login` | Login e cadastro |
+| `/minha-agenda` | Agenda pessoal e avisos |
+| `/mapa` | Mapa em tela cheia com painel de camadas, filtros e prévia do pino |
+| `/redefinir-senha` | Redefinição de senha por código de recuperação |
+| `/organizador` | Publicar e gerenciar eventos |
+| `/perfil` | Perfil, notificações, denúncias e segurança |
+| `/creditos` | Créditos e licenças das fotos |
 
 A navegação principal fica no header e no menu drawer (mobile). As rotas
 internas usam o mesmo vocabulário visual da home por meio de
@@ -56,9 +56,11 @@ O seletor fica no header (duas chapas) e no drawer mobile. A escolha é salva em
 | **Cordel** (padrão) | Papel `#F2E8D4`, tinta `#17110D` e vermelho `#A3261B` | claro |
 | **Tinta** | A mesma xilogravura impressa no escuro | escuro |
 
-O mapa usa tiles do OpenStreetMap (sem chave de API); o modo tinta é aplicado
-por filtro CSS na camada de tiles. Os tokens ficam em
-`src/styles/tokens.css`; a linguagem editorial em `src/styles/editorial.css`.
+O mapa usa tiles raster do CARTO em cinco estilos: Voyager, Noturno, Papel,
+Cordel e Azulejo. A rota `/mapa` abre em tela cheia com o painel de camadas
+expansível; o GPS desenha a posição do usuário e a distância usa Haversine. Os
+tokens ficam em `src/styles/tokens.css`; a linguagem editorial em
+`src/styles/editorial.css`.
 
 ## Fotos: um único arquivo para editar
 
@@ -67,7 +69,7 @@ por **`src/data/slzMedia.ts`**. O feed e a ficha do evento também usam esses
 arquivos locais — não há dependência de imagens externas no conteúdo.
 
 Os créditos e as licenças ficam em **`src/data/photoCredits.ts`** e aparecem na
-rota **`#/creditos`**. Todas as imagens atuais vêm do Wikimedia Commons
+rota **`/creditos`**. Todas as imagens atuais vêm do Wikimedia Commons
 (CC0, domínio público, CC BY ou CC BY-SA).
 
 Para trocar uma foto:
@@ -116,7 +118,7 @@ src/
 ├── data/photoCredits.ts       # créditos e licenças das fotos
 ├── components/editorial/      # blocos da home
 ├── pages/HomePage.tsx         # composição da home
-└── pages/CreditsPage.tsx      # rota #/creditos
+└── pages/CreditsPage.tsx      # rota /creditos
 ```
 
 O restante (`pages/`, `components/EventMap`, `lib/`, `data/mockEvents`) é a

@@ -1,17 +1,17 @@
 import RollingText from "./typography/RollingText";
 
 const EXPLORE_LINKS = [
-  { href: "#/home", label: "Início", hover: "A ilha" },
-  { href: "#/feed", label: "Feed & mapa", hover: "Ver rolês" },
-  { href: "#/minha-agenda", label: "Minha agenda", hover: "Seus salvos" },
-  { href: "#/organizador", label: "Enviar rolê", hover: "Publicar" },
+  { href: "/home", label: "Início", hover: "A ilha" },
+  { href: "/feed", label: "Feed & mapa", hover: "Ver rolês" },
+  { href: "/minha-agenda", label: "Minha agenda", hover: "Seus salvos" },
+  { href: "/organizador", label: "Enviar rolê", hover: "Publicar" },
 ];
 
 const ACCOUNT_LINKS = [
-  { href: "#/login", label: "Entrar / cadastrar", hover: "Sua conta" },
-  { href: "#/perfil", label: "Perfil & alertas", hover: "Preferências" },
-  { href: "#/feed", label: "Mapa interativo", hover: "Abrir mapa" },
-  { href: "#/creditos", label: "Créditos das fotos", hover: "Autores" },
+  { href: "/login", label: "Entrar / cadastrar", hover: "Sua conta" },
+  { href: "/perfil", label: "Perfil & alertas", hover: "Preferências" },
+  { href: "/feed", label: "Mapa interativo", hover: "Abrir mapa" },
+  { href: "/creditos", label: "Créditos das fotos", hover: "Autores" },
 ];
 
 export function Footer() {

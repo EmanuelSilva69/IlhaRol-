@@ -3,7 +3,7 @@
  * (navegadores sem Clipboard API ou fora de contexto seguro).
  */
 export function buildEventUrl(eventId: string): string {
-  return `${window.location.origin}${window.location.pathname}#/evento/${eventId}`;
+  return `${window.location.origin}/evento/${eventId}`;
 }
 
 export async function copyEventLink(eventId: string): Promise<string> {

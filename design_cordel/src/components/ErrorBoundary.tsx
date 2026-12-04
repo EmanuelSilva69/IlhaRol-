@@ -56,7 +56,7 @@ export class ErrorBoundary extends Component<
                 Recarregar site
               </button>
               <a
-                href="#/feed"
+                href="/feed"
                 className="border-2 border-[var(--line)] bg-[var(--bg-elev)] px-4 py-2 text-xs font-black uppercase"
               >
                 Voltar ao feed

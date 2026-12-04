@@ -3,6 +3,7 @@ import {
   forgotLocalPassword,
   loginLocal,
   registerLocal,
+  resetLocalPassword,
 } from "./localAuth";
 import type {
   AuthMode,
@@ -17,9 +18,11 @@ import type {
   UserRole,
 } from "../types/event";
 
-const API_BASE = (
-  import.meta.env.VITE_API_URL ?? "http://localhost:8000"
-).replace(/\/$/, "");
+const DEV_API_FALLBACK = import.meta.env.DEV ? "http://localhost:8000" : "";
+const API_BASE = (import.meta.env.VITE_API_URL ?? DEV_API_FALLBACK).replace(
+  /\/$/,
+  "",
+);
 
 /**
  * O site publicado é estático. Só tentamos a API quando ela foi apontada
@@ -336,22 +339,22 @@ export async function getProfile(token: string): Promise<UserProfile> {
 
 export async function forgotPassword(
   email: string,
-): Promise<{ message: string }> {
+): Promise<{ message: string; token?: string }> {
   if (!REMOTE_API_ENABLED) {
     return forgotLocalPassword(email);
   }
 
   try {
-    const result = await request<{ message: string }>(
+    const result = await request<{ message: string; reset_token?: string }>(
       "/api/auth/forgot-password",
       {
         method: "POST",
         body: JSON.stringify({ email }),
       },
     );
-    // A resposta de desenvolvimento pode trazer reset_token; a interface
-    // nunca exibe esse valor.
-    return { message: result.message };
+    // Em desenvolvimento a API pode devolver o token; ele só alimenta o link
+    // de redefinição e nunca é exibido como texto na interface.
+    return { message: result.message, token: result.reset_token };
   } catch (error) {
     if (isNetworkFailure(error)) {
       return forgotLocalPassword(email);
@@ -403,6 +406,27 @@ export async function changePassword(
       new_password: newPassword,
     }),
   }, token);
+}
+
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  if (!REMOTE_API_ENABLED) {
+    return resetLocalPassword(token, newPassword);
+  }
+
+  try {
+    return await request<{ message: string }>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, new_password: newPassword }),
+    });
+  } catch (error) {
+    if (isNetworkFailure(error)) {
+      return resetLocalPassword(token, newPassword);
+    }
+    throw error;
+  }
 }
 
 export async function listEvents(options?: {
@@ -577,8 +601,8 @@ export async function createEvent(
         venue_name: input.location,
         address: input.location,
         neighborhood: input.neighborhood,
-        latitude: -2.5297,
-        longitude: -44.3028,
+        latitude: input.latitude,
+        longitude: input.longitude,
         banner_url: input.bannerUrl,
         price_cents: 0,
         is_free: true,

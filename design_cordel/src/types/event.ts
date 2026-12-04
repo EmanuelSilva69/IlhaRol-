@@ -87,6 +87,8 @@ export interface NewEventInput {
   location: string;
   neighborhood: string;
   bannerUrl: string;
+  latitude: number;
+  longitude: number;
 }
 
 export interface CulturalEvent extends MapEvent {

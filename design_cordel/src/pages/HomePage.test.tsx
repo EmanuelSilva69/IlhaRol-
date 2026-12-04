@@ -51,16 +51,16 @@ describe("HomePage cordel", () => {
 
     expect(screen.getByRole("link", { name: /explorar a ilha/i })).toHaveAttribute(
       "href",
-      "#/feed",
+      "/feed",
     );
     expect(
       screen.getByRole("link", { name: /enviar meu rolê/i }),
-    ).toHaveAttribute("href", "#/organizador");
+    ).toHaveAttribute("href", "/organizador");
     expect(
       screen.getByRole("link", { name: /abrir o mapa da ilha/i }),
-    ).toHaveAttribute("href", "#/mapa");
+    ).toHaveAttribute("href", "/mapa");
     expect(
       screen.getByRole("link", { name: /ver mapa/i }),
-    ).toHaveAttribute("href", "#/mapa");
+    ).toHaveAttribute("href", "/mapa");
   });
 });

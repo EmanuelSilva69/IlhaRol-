@@ -179,12 +179,130 @@ export function registerLocal(input: {
   };
 }
 
-export function forgotLocalPassword(email: string): { message: string } {
-  void email;
-  return {
-    message:
-      "Se este e-mail estiver cadastrado, você receberá as instruções para redefinir a senha.",
-  };
+export const LOCAL_RESET_KEY = "ilharole:local-reset:v1";
+const RESET_TTL_MS = 30 * 60 * 1000;
+const RESET_MESSAGE =
+  "Se este e-mail estiver cadastrado, você receberá as instruções para redefinir a senha.";
+
+interface LocalResetRequest {
+  token: string;
+  email: string;
+  expiresAt: number;
+}
+
+function readResetRequests(): LocalResetRequest[] {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  try {
+    const raw = window.localStorage.getItem(LOCAL_RESET_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.filter(
+      (item): item is LocalResetRequest =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof (item as LocalResetRequest).token === "string" &&
+        typeof (item as LocalResetRequest).email === "string" &&
+        typeof (item as LocalResetRequest).expiresAt === "number",
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeResetRequests(requests: LocalResetRequest[]): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(LOCAL_RESET_KEY, JSON.stringify(requests));
+  } catch {
+    // Sem armazenamento: o pedido simplesmente não persiste.
+  }
+}
+
+function createResetToken(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return `rec-${crypto.randomUUID()}`;
+  }
+  return `rec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function forgotLocalPassword(email: string): {
+  message: string;
+  token?: string;
+} {
+  const normalized = normalizeEmail(email);
+  const known =
+    normalized === DEMO_EMAIL ||
+    readLocalAccounts().some((item) => item.email === normalized);
+
+  if (!known) {
+    return { message: RESET_MESSAGE };
+  }
+
+  const now = Date.now();
+  const token = createResetToken();
+  const pending = readResetRequests().filter(
+    (item) => item.expiresAt > now && item.email !== normalized,
+  );
+  writeResetRequests([
+    ...pending,
+    { token, email: normalized, expiresAt: now + RESET_TTL_MS },
+  ]);
+
+  return { message: RESET_MESSAGE, token };
+}
+
+export function resetLocalPassword(
+  token: string,
+  newPassword: string,
+): { message: string } {
+  if (newPassword.length < 8) {
+    throw new LocalAuthError("A nova senha precisa ter pelo menos 8 caracteres.");
+  }
+
+  const now = Date.now();
+  const requests = readResetRequests();
+  const request = requests.find(
+    (item) => item.token === token && item.expiresAt > now,
+  );
+
+  if (!request) {
+    throw new LocalAuthError(
+      "Código de recuperação inválido ou expirado. Solicite um novo link.",
+    );
+  }
+
+  const accounts = readLocalAccounts();
+  const index = accounts.findIndex((item) => item.email === request.email);
+  const nextAccounts = [...accounts];
+
+  if (index >= 0) {
+    nextAccounts[index] = { ...nextAccounts[index], password: newPassword };
+  } else if (request.email === DEMO_EMAIL) {
+    nextAccounts.push({
+      email: DEMO_EMAIL,
+      password: newPassword,
+      profile: { ...DEMO_PROFILE, email: DEMO_EMAIL },
+    });
+  } else {
+    throw new LocalAuthError(
+      "Não encontramos essa conta neste navegador. Crie a conta novamente.",
+    );
+  }
+
+  writeLocalAccounts(nextAccounts);
+  writeResetRequests(
+    requests.filter((item) => item.token !== token && item.expiresAt > now),
+  );
+
+  return { message: "Senha redefinida com sucesso. Entre com a nova senha." };
 }
 
 export function changeLocalPassword(

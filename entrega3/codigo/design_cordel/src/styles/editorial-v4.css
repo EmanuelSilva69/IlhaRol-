@@ -1,0 +1,295 @@
+/* ------------------------------------------------------------------
+   Camada 4: movimento editorial, microinterações e transições de estado.
+   Carregada depois da v3. Tudo aqui é transform/opacity (compositor) e
+   desligado por `prefers-reduced-motion: reduce`.
+   ------------------------------------------------------------------ */
+
+/* 1. Revelação escalonada no scroll ------------------------------- */
+
+.reveal {
+  --reveal-step: 0ms;
+  --reveal-base: 0ms;
+}
+
+/* Enquanto o bloco não entra na viewport os itens ficam guardados. O
+   componente garante o estado "in" quando não há IntersectionObserver,
+   quando o sistema pede movimento reduzido ou após 900 ms. */
+.reveal[data-reveal-state="armed"] > * {
+  opacity: 0;
+}
+
+.reveal[data-reveal-state="in"] > * {
+  animation: ir-editorial-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--reveal-base) + var(--reveal-index, 0) * var(--reveal-step));
+}
+
+@keyframes ir-editorial-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 2. Mini-emblemas nos chips e nos selos de card ------------------ */
+
+.emblem--sm {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  vertical-align: -3px;
+}
+
+.emblem--sm svg {
+  overflow: visible;
+}
+
+.feed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.feed-chip .emblem {
+  color: currentColor;
+  opacity: 0.72;
+  transition: opacity 200ms ease;
+}
+
+.feed-chip:hover .emblem,
+.feed-chip.is-active .emblem {
+  opacity: 1;
+}
+
+.feed-card2__cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+}
+
+.feed-card2__cat .emblem {
+  color: var(--accent);
+  opacity: 0.7;
+  transition: opacity 220ms ease;
+}
+
+.feed-card2:hover .feed-card2__cat .emblem,
+.feed-card2:focus-within .feed-card2__cat .emblem {
+  opacity: 1;
+}
+
+/* Traço visível por padrão; o "desenho" acontece no hover/ativo. */
+.emblem-trace > * {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+}
+
+@keyframes ir-emblem-trace {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.feed-chip:hover .emblem-trace > *,
+.feed-chip.is-active .emblem-trace > *,
+.feed-card2:hover .emblem-trace > *,
+.feed-card2:focus-within .emblem-trace > * {
+  animation: ir-emblem-trace 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 3. Contador da agenda no header --------------------------------- */
+
+.header-saved {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid currentColor;
+  color: inherit;
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.header-saved:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.header-saved__star {
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.header-saved__count {
+  display: inline-block;
+  min-width: 1ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  animation: ir-bump 360ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 4. Feedback de favoritar ---------------------------------------- */
+
+/* A classe entra só na ação (usePulse); nunca na montagem da lista. */
+.is-pulsing {
+  animation: ir-pop 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Remoção na agenda: a linha pulsa e sai antes de deixar a lista. */
+.agenda-row.is-removing {
+  animation: ir-row-out 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ir-row-out {
+  to {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+/* 5. Progresso de leitura ----------------------------------------- */
+
+.reading-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 70;
+  height: 2px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  pointer-events: none;
+}
+
+.reading-progress span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: 0 50%;
+  background: var(--accent);
+  transition: transform 120ms linear;
+}
+
+/* 6. Modais: entrada e saída com transform + opacity -------------- */
+
+.modal {
+  opacity: 0;
+  transform: translateY(16px) scale(0.985);
+  transition:
+    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+.modal[open] {
+  opacity: 1;
+  transform: none;
+}
+
+.modal::backdrop {
+  opacity: 0;
+  transition:
+    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+.modal[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .modal[open] {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+
+  .modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* 7. Drawer de navegação ------------------------------------------ */
+
+.drawer {
+  animation: ir-drawer-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ir-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 9. Movimento reduzido ------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-reveal-state="armed"] > * {
+    opacity: 1;
+  }
+
+  .reveal[data-reveal-state="in"] > * {
+    animation: none;
+  }
+
+  .feed-chip:hover .emblem-trace > *,
+  .feed-chip.is-active .emblem-trace > *,
+  .feed-card2:hover .emblem-trace > *,
+  .feed-card2:focus-within .emblem-trace > * {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .modal {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .modal::backdrop {
+    transition: none;
+    opacity: 1;
+  }
+
+  .drawer {
+    animation: none;
+  }
+
+  .reading-progress span {
+    transition: none;
+  }
+}
+
+/* 10. Mobile: painel de filtros entra deslizando ------------------ */
+
+@media (max-width: 767px) {
+  .feed-filters-panel.is-open {
+    animation: ir-filters-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: 50% 0;
+  }
+}
+
+@keyframes ir-filters-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

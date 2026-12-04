@@ -41,7 +41,7 @@ export function SceneStrip() {
           Você organiza um sarau, uma feira, uma roda ou uma ocupação? Publique
           no IlhaRolê e alcance quem está procurando o próximo rolê.
         </p>
-        <a className="btn-primary" href="#/organizador">
+        <a className="btn-primary" href="/organizador">
           Enviar meu rolê <span aria-hidden="true">↗</span>
         </a>
       </div>

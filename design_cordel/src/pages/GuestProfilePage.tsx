@@ -18,7 +18,7 @@ export function GuestProfilePage({ onDemoLogin }: GuestProfilePageProps) {
       </p>
 
       <div className="guest-profile__actions">
-        <a className="btn-primary" href="#/login">
+        <a className="btn-primary" href="/login">
           Entrar ou criar conta <span aria-hidden="true">↗</span>
         </a>
         <button type="button" className="btn-line" onClick={onDemoLogin}>

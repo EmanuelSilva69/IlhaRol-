@@ -74,7 +74,7 @@ export const SIGNATURE_ITEMS: SignatureItem[] = [
     meta: ["Praia Grande", "Música & bares", "Sex 20h"],
     description:
       "Casarões iluminados, som ao vivo e a rua como extensão da festa no coração do Centro Histórico.",
-    href: "#/evento/musica-1",
+    href: "/evento/musica-1",
   },
   {
     id: "role-espigao",
@@ -89,7 +89,7 @@ export const SIGNATURE_ITEMS: SignatureItem[] = [
     meta: ["Ponta d'Areia", "Ar livre", "Todo dia 17h30"],
     description:
       "O encontro diário da ilha com o mar: bicicleta, chorinho e o céu mudando de cor sobre a Baía de São Marcos.",
-    href: "#/evento/orla-1",
+    href: "/evento/orla-1",
   },
   {
     id: "role-bumba",
@@ -104,7 +104,7 @@ export const SIGNATURE_ITEMS: SignatureItem[] = [
     meta: ["Madre Deus", "Cultura popular", "Temporada"],
     description:
       "Matraca, bordados e a batida que atravessa gerações no bairro que é casa do bumba em São Luís.",
-    href: "#/evento/bumba-1",
+    href: "/evento/bumba-1",
   },
   {
     id: "role-reggae",
@@ -119,7 +119,7 @@ export const SIGNATURE_ITEMS: SignatureItem[] = [
     meta: ["Centro Histórico", "Radiolas", "Sáb 21h"],
     description:
       "Vinil, graves e a cena que fez de São Luís uma das capitais do reggae fora da Jamaica.",
-    href: "#/feed",
+    href: "/feed",
   },
   {
     id: "role-teatro",
@@ -134,7 +134,7 @@ export const SIGNATURE_ITEMS: SignatureItem[] = [
     meta: ["Centro", "Teatro & dança", "Agenda semanal"],
     description:
       "O teatro mais antigo em atividade no Brasil recebe montagens locais, música e dança durante todo o ano.",
-    href: "#/evento/teatro-1",
+    href: "/evento/teatro-1",
   },
 ];
 
@@ -157,7 +157,7 @@ export const CIRCUITS: CircuitItem[] = [
     title: "Centro Histórico & Reviver",
     description: "Azulejos, casarões e a noite que não para na Praia Grande.",
     tag: "Patrimônio",
-    href: "#/feed",
+    href: "/feed",
   },
   {
     id: "circuito-orla",
@@ -170,7 +170,7 @@ export const CIRCUITS: CircuitItem[] = [
     title: "Orla & Litorânea",
     description: "Do Espigão ao Calhau, o pôr do sol é o horário de encontro.",
     tag: "Ar livre",
-    href: "#/feed",
+    href: "/feed",
   },
   {
     id: "circuito-bumba",
@@ -183,7 +183,7 @@ export const CIRCUITS: CircuitItem[] = [
     title: "Bumba Meu Boi & Cultura Popular",
     description: "Matraca, bordados e a força do bumba na Madre Deus.",
     tag: "Tradição",
-    href: "#/feed",
+    href: "/feed",
   },
   {
     id: "circuito-reggae",
@@ -196,7 +196,7 @@ export const CIRCUITS: CircuitItem[] = [
     title: "Reggae & Radiolas",
     description: "Vinil, graves e a cena que fez a ilha respirar reggae.",
     tag: "Som",
-    href: "#/feed",
+    href: "/feed",
   },
   {
     id: "circuito-artes",
@@ -209,7 +209,7 @@ export const CIRCUITS: CircuitItem[] = [
     title: "Teatro, Museus & Exposições",
     description: "Palcos históricos e acervos que contam a história da ilha.",
     tag: "Artes",
-    href: "#/feed",
+    href: "/feed",
   },
   {
     id: "circuito-gastronomia",
@@ -222,7 +222,7 @@ export const CIRCUITS: CircuitItem[] = [
     title: "Gastronomia & Bares",
     description: "Cuxá, torta de camarão e botecos de esquina.",
     tag: "Sabores",
-    href: "#/feed",
+    href: "/feed",
   },
 ];
 
@@ -294,7 +294,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Ponta d'Areia",
     description:
       "A passarela sobre o mar na Ponta d'Areia, point de caminhada, bicicleta e pôr do sol sobre a Baía de São Marcos.",
-    href: "#/evento/orla-1",
+    href: "/evento/orla-1",
   },
   {
     id: "gal-reviver",
@@ -308,7 +308,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Praia Grande",
     description:
       "Bares, música ao vivo e arquitetura colonial dividindo espaço com a boemia ludovicense.",
-    href: "#/evento/musica-1",
+    href: "/evento/musica-1",
   },
   {
     id: "gal-azulejos",
@@ -322,7 +322,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Centro Histórico",
     description:
       "O maior conjunto de azulejos portugueses das Américas, preservado nas fachadas do sítio UNESCO.",
-    href: "#/evento/museu-1",
+    href: "/evento/museu-1",
   },
   {
     id: "gal-bumba",
@@ -336,7 +336,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Madre Deus",
     description:
       "Temporada de bumba, ensaios abertos e a comunidade recebendo visitantes no Largo da Madre Deus.",
-    href: "#/evento/bumba-1",
+    href: "/evento/bumba-1",
   },
   {
     id: "gal-litoranea",
@@ -363,7 +363,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Centro",
     description:
       "Fachada histórica do teatro mais antigo em atividade no Brasil, no coração do Centro.",
-    href: "#/evento/teatro-1",
+    href: "/evento/teatro-1",
   },
   {
     id: "gal-jansen",
@@ -390,7 +390,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Centro Histórico",
     description:
       "Mercado de artesanato, temperos e comidas típicas no coração do Centro Histórico.",
-    href: "#/evento/feirinha-1",
+    href: "/evento/feirinha-1",
   },
   {
     id: "gal-merces",
@@ -417,7 +417,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Centro",
     description:
       "Culinária maranhense, artesanato em buriti e música ao vivo nas manhãs de domingo.",
-    href: "#/evento/feirinha-1",
+    href: "/evento/feirinha-1",
   },
   {
     id: "gal-portugal",
@@ -457,7 +457,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Madre Deus",
     description:
       "Roda de dança e percussão reconhecida como patrimônio cultural do Brasil.",
-    href: "#/evento/tambor-1",
+    href: "/evento/tambor-1",
   },
   {
     id: "gal-reggae",
@@ -471,7 +471,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Centro Histórico",
     description:
       "Acervo sobre a história do reggae no Maranhão, com discos, radiolas e memória da cena local.",
-    href: "#/evento/musica-2",
+    href: "/evento/musica-2",
   },
   {
     id: "gal-cuxa",
@@ -498,7 +498,7 @@ export const GALLERY: GalleryItem[] = [
     place: "Centro",
     description:
       "Mostras, cineclubes e produções independentes que movimentam o audiovisual da ilha.",
-    href: "#/evento/cinema-1",
+    href: "/evento/cinema-1",
   },
 ];
 

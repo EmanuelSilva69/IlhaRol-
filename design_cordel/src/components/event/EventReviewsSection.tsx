@@ -93,7 +93,7 @@ export function EventReviewsSection({
       ) : !isAuthenticated ? (
         <p className="event-note event-note--inline">
           Entre na sua conta para avaliar este evento.{" "}
-          <a className="event-note-link" href="#/login">
+          <a className="event-note-link" href="/login">
             Entrar
           </a>
           .

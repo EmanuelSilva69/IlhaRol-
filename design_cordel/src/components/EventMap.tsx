@@ -10,6 +10,7 @@ import {
   resolveTheme,
   tileConfigFor,
 } from "../lib/map";
+import type { Coordinates } from "../lib/geo";
 import { createEventIcon, eventLabel } from "../lib/markers";
 import type { MapEvent, MapTheme } from "../types/event";
 
@@ -28,6 +29,8 @@ interface EventMapProps {
   zoomControlPosition?: "topleft" | "topright" | "bottomleft" | "bottomright";
   /** Incremento pede um enquadramento dos eventos visíveis. */
   fitSignal?: number;
+  /** Posição do usuário obtida pelo GPS, marcada com um alvo próprio. */
+  userLocation?: Coordinates | null;
 }
 
 export function EventMap({
@@ -40,12 +43,14 @@ export function EventMap({
   onMapClick,
   zoomControlPosition = "topleft",
   fitSignal = 0,
+  userLocation = null,
 }: EventMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const markersByIdRef = useRef<Map<string, L.Marker>>(new Map());
+  const userMarkerRef = useRef<L.Marker | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
   const lastSignatureRef = useRef<string | null>(null);
   const lastThemeRef = useRef<MapTheme | null>(null);
@@ -317,6 +322,60 @@ export function EventMap({
       // Layout em transição: o próximo gesto reposiciona o mapa.
     }
   }, [fitSignal]);
+
+  // Alvo da posição do usuário: fora da camada de eventos, sem clique.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) {
+      return;
+    }
+
+    if (userMarkerRef.current) {
+      map.removeLayer(userMarkerRef.current);
+      userMarkerRef.current = null;
+    }
+
+    if (
+      !userLocation ||
+      !Number.isFinite(userLocation.lat) ||
+      !Number.isFinite(userLocation.lng)
+    ) {
+      return;
+    }
+
+    const icon = L.divIcon({
+      className: "user-location-marker",
+      html: '<span class="user-location-marker__dot"></span>',
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+    });
+
+    userMarkerRef.current = L.marker(
+      [userLocation.lat, userLocation.lng],
+      {
+        icon,
+        keyboard: false,
+        interactive: false,
+        zIndexOffset: 2000,
+      },
+    ).addTo(map);
+
+    const target: [number, number] = [userLocation.lat, userLocation.lng];
+
+    try {
+      if (reducedMotionRef.current) {
+        map.panTo(target, { animate: false });
+        return;
+      }
+
+      map.flyTo(target, Math.max(map.getZoom(), 14), {
+        duration: 0.8,
+        easeLinearity: 0.25,
+      });
+    } catch {
+      // Layout em transição: o marcador já está posicionado.
+    }
+  }, [userLocation?.lat, userLocation?.lng]);
 
   return (
     <div

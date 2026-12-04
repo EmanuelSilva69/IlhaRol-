@@ -56,13 +56,13 @@ export function EventDetailsPage({
     return (
       <div className="event-missing" role="alert">
         <p className="event-missing__eyebrow">Evento não encontrado</p>
-        <h2 className="event-missing__title">Ops! Evento não encontrado</h2>
+        <h1 className="event-missing__title">Ops! Evento não encontrado</h1>
         <p className="event-missing__text">
           O identificador consultado não corresponde a nenhuma publicação ativa,
           realizada ou cancelada no IlhaRolê.
         </p>
         <div className="event-missing__actions">
-          <a href="#/feed" className="event-action event-action--primary">
+          <a href="/feed" className="event-action event-action--primary">
             Voltar ao Feed de Eventos
           </a>
         </div>
@@ -83,7 +83,7 @@ export function EventDetailsPage({
     <div className="event-page">
       <ReadingProgress />
 
-      <a className="event-back" href="#/feed">
+      <a className="event-back" href="/feed">
         ← Voltar ao feed
       </a>
 

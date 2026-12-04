@@ -1,5 +1,13 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
+import Toast from "../components/Toast";
 import Photo from "../components/editorial/Photo";
 import ScrambleMeta from "../components/typography/ScrambleMeta";
 import { MapControlDrawer } from "../components/map/MapControlDrawer";
@@ -7,6 +15,11 @@ import { neighborhoodOptions } from "../data/mockEvents";
 import { categoryLabel, CATEGORY_ORDER } from "../lib/categories";
 import { matchesPeriod, type EventPeriod } from "../lib/dateFilters";
 import { eventPhoto } from "../lib/eventMedia";
+import {
+  formatDistance,
+  haversineKm,
+  type Coordinates,
+} from "../lib/geo";
 import { normalizeCategory } from "../lib/map";
 import { usePulse } from "../lib/usePulse";
 import { useSiteTheme } from "../theme/ThemeContext";
@@ -84,6 +97,10 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
   const [showPast, setShowPast] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
+  const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
 
   // A skin do site define o primeiro basemap, mas a escolha manual prevalece.
   useEffect(() => {
@@ -191,12 +208,56 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
     onToggleFavorite(eventId);
   };
 
+  const handleLocate = () => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.geolocation
+    ) {
+      setToast(
+        "Seu navegador não oferece localização. Use a busca por bairro para encontrar os rolês.",
+      );
+      return;
+    }
+
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+        setLocating(false);
+        setToast(
+          "Localização ativada. O card de cada rolê mostra a distância até você.",
+        );
+      },
+      (error) => {
+        setLocating(false);
+        setToast(
+          error.code === error.PERMISSION_DENIED
+            ? "Permissão de localização negada. Libere o GPS no navegador para usar o Perto de mim."
+            : "Não foi possível obter o GPS agora. Tente de novo em instantes.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+    );
+  };
+
+  const selectedDistance =
+    userLocation && selectedEvent
+      ? haversineKm(userLocation, {
+          lat: selectedEvent.latitude,
+          lng: selectedEvent.longitude,
+        })
+      : null;
+
   const countLabel = `${filteredEvents.length} ${
     filteredEvents.length === 1 ? "evento" : "eventos"
   } no mapa`;
 
   return (
     <div className="map-page">
+      <h1 className="sr-only">Mapa dos rolês</h1>
       <Suspense
         fallback={
           <p className="map-page__loading" role="status">
@@ -210,6 +271,7 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
           activeEventId={selectedId}
           zoomControlPosition="bottomright"
           fitSignal={fitSignal}
+          userLocation={userLocation}
           onSelectEvent={setSelectedId}
           onMapClick={() => setSelectedId(null)}
         />
@@ -236,13 +298,31 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
         mapTheme={mapTheme}
         onMapThemeChange={handleThemeChange}
         onCentralize={handleCentralize}
+        onLocate={handleLocate}
+        locating={locating}
+        hasLocation={Boolean(userLocation)}
       />
 
       <div className="map-page__hud">
         <p className="map-page__count" role="status" aria-live="polite">
           {countLabel}
         </p>
-        <a className="map-page__feed-link" href="#/feed">
+        <button
+          type="button"
+          className={`map-page__locate ${
+            userLocation ? "is-active" : ""
+          }`}
+          onClick={handleLocate}
+          disabled={locating}
+          aria-label="Perto de mim"
+          aria-pressed={Boolean(userLocation)}
+        >
+          <span aria-hidden="true">◎</span>
+          <span className="map-page__locate-label">
+            {locating ? "Buscando…" : "Perto de mim"}
+          </span>
+        </button>
+        <a className="map-page__feed-link" href="/feed">
           Voltar ao feed
         </a>
       </div>
@@ -277,7 +357,7 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
 
           <a
             className="map-preview__media"
-            href={`#/evento/${selectedEvent.id}`}
+            href={`/evento/${selectedEvent.id}`}
             tabIndex={-1}
             aria-hidden="true"
           >
@@ -307,7 +387,7 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
             </p>
 
             <h2 className="map-preview__title">
-              <a href={`#/evento/${selectedEvent.id}`}>
+              <a href={`/evento/${selectedEvent.id}`}>
                 {selectedEvent.title}
               </a>
             </h2>
@@ -315,6 +395,12 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
             <p className="map-preview__where">
               {selectedEvent.neighborhood} · {selectedEvent.location}
             </p>
+
+            {selectedDistance !== null ? (
+              <p className="map-preview__distance">
+                A {formatDistance(selectedDistance)} de você
+              </p>
+            ) : null}
 
             <div className="map-preview__actions">
               <button
@@ -329,7 +415,7 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
               </button>
               <a
                 className="map-preview__more"
-                href={`#/evento/${selectedEvent.id}`}
+                href={`/evento/${selectedEvent.id}`}
               >
                 Ver detalhes <span aria-hidden="true">→</span>
               </a>
@@ -341,6 +427,8 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
       <p className="map-page__stamp">
         <ScrambleMeta text="02°31'S · 44°18'W" trigger="hover" />
       </p>
+
+      {toast && <Toast message={toast} onClose={closeToast} />}
     </div>
   );
 }

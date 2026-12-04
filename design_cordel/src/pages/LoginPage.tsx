@@ -18,6 +18,8 @@ import {
 
 interface LoginPageProps {
   onLogin: (result: AuthResult) => void;
+  /** Mensagem vinda de /login?redefinida=1 depois do reset de senha. */
+  notice?: string | null;
 }
 
 const INTERESTS = [
@@ -33,7 +35,7 @@ const INTERESTS = [
   "Cinema",
 ];
 
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
   const [mode, setMode] = useState<"entrar" | "criar">("entrar");
   const [showRecovery, setShowRecovery] = useState(false);
 
@@ -60,6 +62,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null);
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
 
   const toggleInterest = (interest: string) => {
     setRegisterInterests((prev) =>
@@ -149,6 +152,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     try {
       const result = await forgotPassword(recoveryEmail.trim());
       setRecoveryFeedback(result.message);
+      setRecoveryToken(result.token ?? null);
     } catch (error) {
       setRecoveryFeedback(
         isApiError(error)
@@ -261,6 +265,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               </div>
             </form>
 
+            {notice && !loginFeedback && (
+              <p role="status" className="login-feedback">
+                {notice}
+              </p>
+            )}
+
             {loginFeedback && (
               <p
                 role="status"
@@ -294,6 +304,19 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   <p role="status" className="login-feedback">
                     {recoveryFeedback}
                   </p>
+                )}
+
+                {recoveryFeedback && (
+                  <a
+                    className="login-reset-link"
+                    href={
+                      recoveryToken
+                        ? `/redefinir-senha?token=${encodeURIComponent(recoveryToken)}`
+                        : "/redefinir-senha"
+                    }
+                  >
+                    Já tenho o código · Redefinir senha →
+                  </a>
                 )}
               </div>
             )}

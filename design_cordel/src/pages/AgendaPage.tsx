@@ -80,7 +80,7 @@ export function AgendaPage({
           <p className="eyebrow">Sua programação</p>
           <h1 className="agenda-title">Minha agenda</h1>
         </div>
-        <a className="btn-line" href="#/feed">
+        <a className="btn-line" href="/feed">
           Explorar mais eventos <span aria-hidden="true">→</span>
         </a>
       </header>
@@ -110,7 +110,7 @@ export function AgendaPage({
                 Use o botão de salvar no feed ou na ficha de um evento para
                 montar a sua programação.
               </p>
-              <a className="btn-line" href="#/feed">
+              <a className="btn-line" href="/feed">
                 Ir para o feed <span aria-hidden="true">→</span>
               </a>
             </div>
@@ -137,7 +137,7 @@ export function AgendaPage({
 
                     <a
                       className="agenda-thumb"
-                      href={`#/evento/${event.id}`}
+                      href={`/evento/${event.id}`}
                       tabIndex={-1}
                       aria-hidden="true"
                     >
@@ -152,7 +152,7 @@ export function AgendaPage({
 
                     <div className="agenda-body">
                       <h3>
-                        <a href={`#/evento/${event.id}`}>{event.title}</a>
+                        <a href={`/evento/${event.id}`}>{event.title}</a>
                         {isCancelled ? (
                           <span className="agenda-badge">Cancelado</span>
                         ) : null}
@@ -164,7 +164,7 @@ export function AgendaPage({
                       </p>
 
                       <div className="agenda-actions">
-                        <a href={`#/evento/${event.id}`}>Ver detalhes →</a>
+                        <a href={`/evento/${event.id}`}>Ver detalhes →</a>
                         <button
                           type="button"
                           onClick={() => handleRemove(event.id)}
@@ -208,7 +208,7 @@ export function AgendaPage({
                 <strong>{notification.eventTitle}</strong>
                 <p>{notification.content}</p>
                 <a
-                  href={`#/evento/${notification.eventId}`}
+                  href={`/evento/${notification.eventId}`}
                   style={{ fontSize: "0.72rem" }}
                 >
                   Abrir evento →
@@ -219,7 +219,7 @@ export function AgendaPage({
 
           <a
             className="btn-line"
-            href="#/perfil"
+            href="/perfil"
             style={{ marginTop: "0.9rem" }}
           >
             Preferências de alerta

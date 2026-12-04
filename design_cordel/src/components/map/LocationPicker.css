@@ -1,0 +1,74 @@
+/* Seletor de pino do organizador ----------------------------------- */
+
+.location-picker {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+
+.location-picker__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.location-picker__search {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--ink);
+  background: var(--bg-elev);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.location-picker__search:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.location-picker__search:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.location-picker__map {
+  width: 100%;
+  height: 240px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.location-picker__coords {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.location-picker__hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--accent);
+}
+
+.location-picker .leaflet-container {
+  font-family: inherit;
+}
+
+.location-picker .leaflet-tile-pane {
+  filter: sepia(0.12) saturate(0.95);
+}

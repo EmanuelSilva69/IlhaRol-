@@ -98,7 +98,7 @@ export function ProfileNotificationsTab({
                   {notification.content}
                 </p>
                 <a
-                  href={`#/evento/${notification.eventId}`}
+                  href={`/evento/${notification.eventId}`}
                   className="profile-notice__link"
                 >
                   Abrir detalhes

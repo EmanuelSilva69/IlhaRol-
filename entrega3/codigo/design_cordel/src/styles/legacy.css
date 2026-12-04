@@ -1,0 +1,143 @@
+/* ------------------------------------------------------------------
+   Ponte entre as telas internas e a linguagem cordel.
+   Sobreviveram apenas as famílias Tailwind ainda aplicadas em
+   OrganizerPage, ErrorBoundary e Toast; o restante da aparência vem
+   da camada semântica (pages.css) e das folhas editoriais.
+   ------------------------------------------------------------------ */
+
+.page-shell {
+  color: var(--ink);
+}
+
+/* Toast: a sombra utilitária é achatada na estética de xilogravura. */
+.page-shell [class*="shadow"] {
+  box-shadow: none !important;
+}
+
+.page-shell [class*="bg-red-"] {
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--bg)) !important;
+}
+
+.page-shell [class*="bg-emerald-"] {
+  background-color: color-mix(in srgb, var(--accent-3) 13%, var(--bg)) !important;
+}
+
+.page-shell [class*="bg-amber-"] {
+  background-color: color-mix(in srgb, var(--accent-2) 16%, var(--bg)) !important;
+}
+
+.page-shell [class*="text-red-"] {
+  color: var(--accent) !important;
+}
+
+.page-shell [class*="text-emerald-"] {
+  color: var(--accent-3) !important;
+}
+
+.page-shell [class*="text-black"] {
+  color: var(--ink) !important;
+}
+
+.page-shell h1,
+.page-shell h2,
+.page-shell h3,
+.page-shell h4 {
+  color: var(--ink);
+}
+
+.page-shell h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 7vw, 4.5rem);
+  line-height: 0.92;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+
+.page-shell h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+
+.page-shell h3 {
+  font-family: var(--body);
+  font-weight: 700;
+}
+
+.page-shell p,
+.page-shell li,
+.page-shell label,
+.page-shell dd,
+.page-shell dt {
+  line-height: 1.55;
+}
+
+.page-shell button {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-radius: 0;
+}
+
+.page-shell button:hover {
+  border-color: var(--accent) !important;
+}
+
+.page-shell a {
+  text-underline-offset: 3px;
+}
+
+/* Campos da camada semântica (pages.css) não passam por esta ponte: eles
+   não carregam utilitários Tailwind e definem a própria aparência. */
+.page-shell input:not(.profile-input):not(.event-input),
+.page-shell select:not(.profile-select):not(.event-select),
+.page-shell textarea:not(.profile-textarea):not(.event-textarea) {
+  font-family: var(--body);
+  font-size: 0.92rem;
+  border: 1px solid var(--ink) !important;
+  border-radius: 0 !important;
+  background: var(--bg-elev) !important;
+  color: var(--ink) !important;
+}
+
+.page-shell input:focus,
+.page-shell select:focus,
+.page-shell textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.page-shell table {
+  border-color: var(--ink);
+}
+
+.page-shell th {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page-shell [class*="tracking-"] {
+  letter-spacing: 0.01em !important;
+}
+
+.page-shell [class*="font-black"] {
+  font-weight: 700 !important;
+}
+
+.page-shell [class*="text-2xl"] {
+  font-size: 1.7rem !important;
+}
+
+.page-shell [class*="text-xs"] {
+  font-size: 0.8rem !important;
+}
+
+.page-shell [class*="text-[10px]"],
+.page-shell [class*="text-[11px]"] {
+  font-size: 0.72rem !important;
+}
