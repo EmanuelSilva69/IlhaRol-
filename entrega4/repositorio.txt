@@ -1,0 +1,3 @@
+IlhaRolê — agenda cultural de São Luís
+Repositório público: https://github.com/EmanuelSilva69/IlhaRol-.git
+Versão final: v1.0
