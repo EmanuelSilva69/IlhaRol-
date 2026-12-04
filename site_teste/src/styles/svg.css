@@ -1,0 +1,404 @@
+/* ------------------------------------------------------------------
+   Pacote SVG — granulação, preloader, selo, emblemas, percurso e azulejo.
+   Só transform / opacity / clip-path / stroke-dashoffset.
+   ------------------------------------------------------------------ */
+
+/* Papel / granulação editorial ------------------------------------- */
+
+/* Grão de papel em pseudo-elemento fixo: textura pequena e repetível, sem
+   filtro SVG cobrindo a viewport. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+html[data-theme="tinta"] body::after {
+  opacity: 0.04;
+}
+
+/* Hover de destaque: ondulação de tinta muito leve ----------------- */
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .circuit-card .photo img,
+  .signature-item .signature-thumb img,
+  .reel-card .photo img {
+    transition:
+      transform 0.5s var(--ease),
+      filter 0.5s var(--ease);
+  }
+
+  .circuit-card:hover .photo img,
+  .reel-card:hover .photo img,
+  .signature-item.is-active .signature-thumb img {
+    transform: scale(1.035);
+    filter: contrast(1.03) saturate(1.04);
+  }
+}
+
+/* Preloader --------------------------------------------------------- */
+
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--ink);
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.38s var(--ease);
+}
+
+.preloader.is-exit {
+  clip-path: inset(0 0 100% 0);
+}
+
+.preloader-mark {
+  width: min(230px, 62vw);
+  height: auto;
+  overflow: visible;
+}
+
+.preloader-orbit {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 18%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.preloader-trace,
+.preloader-island {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 0.08s linear;
+}
+
+.preloader-trace {
+  stroke: var(--accent);
+}
+
+.preloader-count {
+  position: absolute;
+  bottom: clamp(1.5rem, 6vh, 3rem);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+}
+
+/* Selo circular ----------------------------------------------------- */
+
+.island-stamp {
+  display: inline-block;
+  width: 92px;
+  height: 92px;
+  flex: 0 0 auto;
+  color: currentColor;
+}
+
+.island-stamp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.stamp-ring {
+  transform-origin: 60px 60px;
+  animation: stamp-spin 28s linear infinite;
+}
+
+.stamp-ring text {
+  fill: currentColor;
+  font-family: var(--mono);
+  font-size: 8.6px;
+  font-weight: 500;
+  letter-spacing: 1.35px;
+  text-transform: uppercase;
+}
+
+.stamp-orbit {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.stamp-arrow {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.25s var(--ease);
+}
+
+.stamp-arrow path {
+  fill: currentColor;
+}
+
+@keyframes stamp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Emblemas culturais ------------------------------------------------ */
+
+.emblem {
+  display: block;
+  width: 84px;
+  height: 84px;
+  color: var(--accent);
+}
+
+.emblem svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Reviver: azulejo desenhado */
+.emblem-draw * {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 0.9s var(--ease);
+}
+
+.emblem.is-active .emblem-draw * {
+  stroke-dashoffset: 0;
+}
+
+/* Espigão: sol e horizontes */
+.emblem-sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.84);
+  opacity: 0.45;
+  transition:
+    transform 0.6s var(--ease),
+    opacity 0.6s var(--ease);
+}
+
+.emblem.is-active .emblem-sun {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.emblem-horizon path {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.55s var(--ease),
+    opacity 0.4s var(--ease);
+}
+
+.emblem.is-active .emblem-horizon path {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.emblem.is-active .emblem-horizon path:nth-child(2) {
+  transition-delay: 0.08s;
+}
+
+.emblem.is-active .emblem-horizon path:nth-child(3) {
+  transition-delay: 0.16s;
+}
+
+/* Bumba: fitas ondulando */
+.ribbon {
+  opacity: 0.4;
+}
+
+.emblem.is-active .ribbon {
+  animation: ribbon-wave 1.9s ease-in-out infinite;
+}
+
+.emblem.is-active .ribbon-2 {
+  animation-delay: 0.12s;
+}
+
+.emblem.is-active .ribbon-3 {
+  animation-delay: 0.24s;
+}
+
+@keyframes ribbon-wave {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+/* Reggae: equalizador */
+.eq-bar {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transform: scaleY(0.32);
+  transition: transform 0.4s var(--ease);
+}
+
+.emblem.is-active .eq-bar {
+  animation: eq-pulse 0.9s ease-in-out infinite alternate;
+}
+
+.emblem.is-active .eq-bar-2 {
+  animation-delay: 0.1s;
+}
+
+.emblem.is-active .eq-bar-3 {
+  animation-delay: 0.18s;
+}
+
+.emblem.is-active .eq-bar-4 {
+  animation-delay: 0.05s;
+}
+
+.emblem.is-active .eq-bar-5 {
+  animation-delay: 0.22s;
+}
+
+@keyframes eq-pulse {
+  from {
+    transform: scaleY(0.32);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Teatro: cortinas abrindo */
+.emblem-arch {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 1s var(--ease);
+}
+
+.emblem.is-active .emblem-arch {
+  stroke-dashoffset: 0;
+}
+
+.curtain {
+  transition: transform 0.7s var(--ease);
+}
+
+.emblem.is-active .curtain-left {
+  transform: translateX(-6px);
+}
+
+.emblem.is-active .curtain-right {
+  transform: translateX(6px);
+}
+
+.stage-line {
+  opacity: 0.4;
+}
+
+/* Percurso de scroll ------------------------------------------------ */
+
+.scroll-route {
+  display: none;
+}
+
+@media (min-width: 1180px) {
+  .scroll-route {
+    position: fixed;
+    left: 22px;
+    top: 50%;
+    z-index: 35;
+    display: block;
+    width: 24px;
+    height: min(60vh, 540px);
+    transform: translateY(-50%);
+    pointer-events: none;
+    opacity: 0.8;
+  }
+
+  .scroll-route svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .route-base,
+  .route-progress {
+    fill: none;
+    stroke-width: 1;
+  }
+
+  .route-base {
+    stroke: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  .route-progress {
+    stroke: var(--accent);
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .route-node {
+    fill: var(--bg);
+    stroke: color-mix(in srgb, var(--ink) 40%, transparent);
+    stroke-width: 1;
+    transition:
+      fill 0.3s var(--ease),
+      stroke 0.3s var(--ease);
+  }
+
+  .route-node.is-on {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+}
+
+/* Divisor de azulejaria --------------------------------------------- */
+
+.tile-divider {
+  height: 52px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+.tile-divider svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Movimento reduzido ------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-ring,
+  .emblem.is-active .ribbon,
+  .emblem.is-active .eq-bar {
+    animation: none !important;
+  }
+
+  .preloader {
+    display: none;
+  }
+
+  body::after {
+    opacity: 0.03;
+  }
+}

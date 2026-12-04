@@ -1,0 +1,15 @@
+# Capturas e auditorias locais não precisam subir para a Vercel.
+prints/
+design-audit/
+design-audit-cordel/
+dist/
+node_modules/
+
+# Segredos e configuração local.
+.env
+.env.*
+!.env.example
+
+# Documentos internos.
+HANDOFF.md
+README.md
