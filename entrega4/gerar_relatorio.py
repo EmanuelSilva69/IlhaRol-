@@ -717,26 +717,27 @@ def prd_html():
             out.append(f"<h3>{E(t)}</h3>")
             continue
 
-        if t.startswith("O que entra (Objetivos do Produto)") or t.startswith(
+        plain = t[1:].strip() if t.startswith("•") else t
+
+        if plain.startswith("O que entra (Objetivos do Produto)") or plain.startswith(
             "O que não entra (Não-objetivos)"
         ):
             close_ul()
             list_mode = True
-            out.append(f"<h4>{E(t)}</h4>")
+            out.append(f"<h4>{E(plain)}</h4>")
             continue
 
         if t.startswith("•"):
             if list_mode:
                 list_mode = False
-            body = t.lstrip("•").strip()
-            if re.match(r"^US\d{2}\b", body):
+            if re.match(r"^US\d{2}\b", plain):
                 close_ul()
-                out.append(f"<h4>{E(body)}</h4>")
+                out.append(f"<h4>{E(plain)}</h4>")
                 continue
             if not in_ul:
                 out.append("<ul>")
                 in_ul = True
-            out.append(f"<li>{E(body)}</li>")
+            out.append(f"<li>{E(plain)}</li>")
             continue
 
         if list_mode:
@@ -756,6 +757,8 @@ def prd_html():
         elif t.startswith("História:"):
             body = t.split(":", 1)[1].strip()
             out.append(f"<p><strong>História:</strong> {E(body)}</p>")
+        elif re.match(r"^(Marina|Carlos|Lucas) \(", t):
+            out.append(f'<p class="persona">{E(t)}</p>')
         else:
             out.append(f"<p>{E(t)}</p>")
 

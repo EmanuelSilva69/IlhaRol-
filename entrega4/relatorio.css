@@ -601,6 +601,14 @@ table.compact th {
   margin-bottom: 1mm;
 }
 
+.prd .persona {
+  margin: 1.5mm 0;
+  padding: 1.8mm 3mm;
+  border-left: 2.5pt solid var(--line-dark);
+  background: #f7efdf;
+  font-size: 8.6pt;
+}
+
 /* ---------------- Diversos ---------------- */
 
 .page-break {
