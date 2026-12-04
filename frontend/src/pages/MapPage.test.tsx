@@ -8,6 +8,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { INITIAL_EVENTS } from "../data/mockEvents";
+import { CATEGORY_ORDER } from "../lib/categories";
 import { normalizeCategory } from "../lib/map";
 import { ThemeProvider } from "../theme/ThemeContext";
 import MapPage from "./MapPage";
@@ -39,6 +40,7 @@ describe("MapPage", () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.dataset.theme = "cordel";
+    window.history.replaceState(null, "", "/");
   });
 
   it("monta o mapa em tela cheia com todos os eventos", async () => {
@@ -120,6 +122,30 @@ describe("MapPage", () => {
     });
 
     expect(screen.getByRole("status")).toHaveTextContent(countLabel(center));
+  });
+
+  it("restaura as categorias visíveis a partir da URL", () => {
+    const withoutCinema = CATEGORY_ORDER.filter(
+      (category) => category !== "cinema",
+    ).join(",");
+    window.history.replaceState(null, "", `/mapa?categorias=${withoutCinema}`);
+
+    renderMap();
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      countLabel(TOTAL - CINEMA),
+    );
+  });
+
+  it("grava as categorias visíveis na query string", () => {
+    renderMap();
+
+    const categories = screen.getByRole("group", {
+      name: /categorias visíveis/i,
+    });
+    fireEvent.click(within(categories).getByRole("button", { name: "Cinema" }));
+
+    expect(window.location.search).toContain("categorias=");
   });
 
   it("restaura todos os eventos ao limpar os filtros", () => {

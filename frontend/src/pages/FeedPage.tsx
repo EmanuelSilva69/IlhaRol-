@@ -17,6 +17,7 @@ import {
 import { eventPhoto } from "../lib/eventMedia";
 import { normalizeCategory } from "../lib/map";
 import { navigate } from "../lib/router";
+import { readFeedFilters, writeFeedFilters } from "../lib/urlFilters";
 import { usePulse } from "../lib/usePulse";
 import { useSiteTheme } from "../theme/ThemeContext";
 import type { CulturalEvent, MapTheme } from "../types/event";
@@ -74,17 +75,36 @@ export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
     setTheme(mapTheme);
   }, [mapTheme]);
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedNeighborhood, setSelectedNeighborhood] = useState("TODOS");
-  const [selectedCategory, setSelectedCategory] = useState("TODAS");
-  const [selectedPeriod, setSelectedPeriod] = useState<EventPeriod>("TODOS");
+  // Bairros vêm dos eventos carregados: um bairro novo entra no filtro sem
+  // edição manual, e o select nunca oferece uma opção que retorna vazio.
+  const neighborhoods = useMemo(() => neighborhoodOptions(events), [events]);
+  const [initialFilters] = useState(readFeedFilters);
+
+  const [searchQuery, setSearchQuery] = useState(initialFilters.query);
+  const [selectedNeighborhood, setSelectedNeighborhood] = useState(() =>
+    initialFilters.neighborhood === "TODOS" ||
+    neighborhoods.includes(initialFilters.neighborhood)
+      ? initialFilters.neighborhood
+      : "TODOS",
+  );
+  const [selectedCategory, setSelectedCategory] = useState(
+    initialFilters.category,
+  );
+  const [selectedPeriod, setSelectedPeriod] = useState<EventPeriod>(
+    initialFilters.period,
+  );
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<"lista" | "mapa">("lista");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Bairros vêm dos eventos carregados: um bairro novo entra no filtro sem
-  // edição manual, e o select nunca oferece uma opção que retorna vazio.
-  const neighborhoods = useMemo(() => neighborhoodOptions(events), [events]);
+  useEffect(() => {
+    writeFeedFilters({
+      query: searchQuery,
+      neighborhood: selectedNeighborhood,
+      category: selectedCategory,
+      period: selectedPeriod,
+    });
+  }, [searchQuery, selectedNeighborhood, selectedCategory, selectedPeriod]);
 
   const activeFilterCount = [
     selectedNeighborhood !== "TODOS",

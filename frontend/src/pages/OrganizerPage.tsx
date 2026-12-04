@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useMemo, useState } from "react";
 
 import Toast from "../components/Toast";
+import Modal from "../components/editorial/Modal";
 import { LocationPicker } from "../components/map/LocationPicker";
 import { SAO_LUIS_NEIGHBORHOODS } from "../data/mockEvents";
 import { CATEGORY_OPTIONS, categoryLabel } from "../lib/categories";
@@ -24,6 +25,39 @@ interface OrganizerPageProps {
 }
 
 const DEFAULT_BANNER = "/assets/images/slz/role-bumba.webp";
+
+type FieldName = "title" | "description" | "date" | "time" | "location";
+
+type FieldErrors = Partial<Record<FieldName, string>>;
+
+const FIELD_ORDER: FieldName[] = [
+  "title",
+  "description",
+  "date",
+  "time",
+  "location",
+];
+
+const FIELD_IDS: Record<FieldName, string> = {
+  title: "event-title",
+  description: "event-description",
+  date: "event-date",
+  time: "event-time",
+  location: "event-location",
+};
+
+function isoDay(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(
+    2,
+    "0",
+  )}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function tomorrowIso(): string {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return isoDay(date);
+}
 
 const COVER_OPTIONS = [
   {
@@ -55,7 +89,7 @@ export function OrganizerPage({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<EventCategory>("bumba");
-  const [date, setDate] = useState("2026-12-05");
+  const [date, setDate] = useState(tomorrowIso);
   const [time, setTime] = useState("18:00 às 22:00");
   const [location, setLocation] = useState("");
   const [neighborhood, setNeighborhood] = useState<string>(
@@ -66,26 +100,52 @@ export function OrganizerPage({
   );
   const [bannerUrl, setBannerUrl] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [pendingCancel, setPendingCancel] = useState<CulturalEvent | null>(
+    null,
+  );
   const [eventFeedback, setEventFeedback] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const closeToast = useCallback(() => setToast(null), []);
+
+  const clearFieldError = (field: FieldName) => {
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  };
 
   const myEvents = events.filter((event) => event.organizerId === organizerId);
 
   const handlePublish = (formEvent: FormEvent) => {
     formEvent.preventDefault();
 
-    if (!title.trim() ||!description.trim() ||!location.trim()) {
-      setFeedback(
-        "Preencha título, descrição e local para publicar. O sistema vincula o evento ao organizador autenticado.",
-      );
-      return;
+    const nextErrors: FieldErrors = {};
+
+    if (title.trim().length < 3) {
+      nextErrors.title = "Informe um título com pelo menos 3 caracteres.";
+    }
+    if (description.trim().length < 10) {
+      nextErrors.description =
+        "Descreva o evento com pelo menos 10 caracteres.";
+    }
+    if (!date) {
+      nextErrors.date = "Escolha a data do evento.";
+    } else if (new Date(`${date}T23:59:59`) <= new Date()) {
+      nextErrors.date = "Escolha uma data futura para publicar.";
+    }
+    if (!time.trim()) {
+      nextErrors.time = "Informe o horário do evento.";
+    }
+    if (!location.trim()) {
+      nextErrors.location = "Informe o local ou endereço do evento.";
     }
 
-    if (new Date(`${date}T23:59:59`) <= new Date()) {
-      setFeedback(
-        "A data e o horário precisam ser futuros. Cadastros com datas passadas são rejeitados.",
-      );
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFeedback(null);
+      const first = FIELD_ORDER.find((field) => nextErrors[field]);
+      if (first) {
+        document.getElementById(FIELD_IDS[first])?.focus();
+      }
       return;
     }
 
@@ -106,6 +166,7 @@ export function OrganizerPage({
     setDescription("");
     setLocation("");
     setBannerUrl("");
+    setErrors({});
     setFeedback(
       "Evento publicado com sucesso e vinculado ao seu perfil de organizador.",
     );
@@ -144,7 +205,7 @@ export function OrganizerPage({
             </p>
           </div>
 
-          <form onSubmit={handlePublish} className="mt-4 space-y-3">
+          <form onSubmit={handlePublish} className="mt-4 space-y-3" noValidate>
             <div>
               <label
                 htmlFor="event-title"
@@ -156,10 +217,23 @@ export function OrganizerPage({
                 id="event-title"
                 type="text"
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  clearFieldError("title");
+                }}
                 placeholder="Ex.: Roda de Tambor de Crioula na Praça"
+                required
+                minLength={3}
+                maxLength={120}
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={errors.title ? "event-title-error" : undefined}
                 className="mt-1 w-full border border-[var(--line)] px-3 py-1.5 text-xs"
               />
+              {errors.title ? (
+                <p id="event-title-error" role="alert" className="organizer-field-error">
+                  {errors.title}
+                </p>
+              ) : null}
             </div>
 
             <div>
@@ -173,10 +247,29 @@ export function OrganizerPage({
                 id="event-description"
                 rows={2}
                 value={description}
-                onChange={(event) => setDescription(event.target.value)}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  clearFieldError("description");
+                }}
                 placeholder="Atrações, público e informações de acesso..."
+                required
+                minLength={10}
+                maxLength={600}
+                aria-invalid={Boolean(errors.description)}
+                aria-describedby={
+                  errors.description ? "event-description-error" : undefined
+                }
                 className="mt-1 w-full border border-[var(--line)] p-2 text-xs"
               />
+              {errors.description ? (
+                <p
+                  id="event-description-error"
+                  role="alert"
+                  className="organizer-field-error"
+                >
+                  {errors.description}
+                </p>
+              ) : null}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -241,9 +334,21 @@ export function OrganizerPage({
                   id="event-date"
                   type="date"
                   value={date}
-                  onChange={(event) => setDate(event.target.value)}
+                  min={isoDay(new Date())}
+                  onChange={(event) => {
+                    setDate(event.target.value);
+                    clearFieldError("date");
+                  }}
+                  required
+                  aria-invalid={Boolean(errors.date)}
+                  aria-describedby={errors.date ? "event-date-error" : undefined}
                   className="mt-1 w-full border border-[var(--line)] px-3 py-1.5 text-xs"
                 />
+                {errors.date ? (
+                  <p id="event-date-error" role="alert" className="organizer-field-error">
+                    {errors.date}
+                  </p>
+                ) : null}
               </div>
 
               <div>
@@ -257,9 +362,21 @@ export function OrganizerPage({
                   id="event-time"
                   type="text"
                   value={time}
-                  onChange={(event) => setTime(event.target.value)}
+                  onChange={(event) => {
+                    setTime(event.target.value);
+                    clearFieldError("time");
+                  }}
+                  required
+                  maxLength={60}
+                  aria-invalid={Boolean(errors.time)}
+                  aria-describedby={errors.time ? "event-time-error" : undefined}
                   className="mt-1 w-full border border-[var(--line)] px-3 py-1.5 text-xs"
                 />
+                {errors.time ? (
+                  <p id="event-time-error" role="alert" className="organizer-field-error">
+                    {errors.time}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -274,10 +391,28 @@ export function OrganizerPage({
                 id="event-location"
                 type="text"
                 value={location}
-                onChange={(event) => setLocation(event.target.value)}
+                onChange={(event) => {
+                  setLocation(event.target.value);
+                  clearFieldError("location");
+                }}
                 placeholder="Praça, teatro ou espaço cultural"
+                required
+                maxLength={160}
+                aria-invalid={Boolean(errors.location)}
+                aria-describedby={
+                  errors.location ? "event-location-error" : undefined
+                }
                 className="mt-1 w-full border border-[var(--line)] px-3 py-1.5 text-xs"
               />
+              {errors.location ? (
+                <p
+                  id="event-location-error"
+                  role="alert"
+                  className="organizer-field-error"
+                >
+                  {errors.location}
+                </p>
+              ) : null}
             </div>
 
             <div>
@@ -332,6 +467,7 @@ export function OrganizerPage({
                 value={bannerUrl}
                 onChange={(event) => setBannerUrl(event.target.value)}
                 placeholder="https://..."
+                maxLength={500}
                 className="mt-1 w-full border border-[var(--line)] px-3 py-1.5 text-xs"
               />
 
@@ -429,7 +565,7 @@ export function OrganizerPage({
                     <button
                       type="button"
                       disabled={event.status === "CANCELADO"}
-                      onClick={() => handleCancel(event.id)}
+                      onClick={() => setPendingCancel(event)}
                       className="cursor-pointer border border-[var(--line)] bg-red-100 px-2 py-1 text-[10px] font-black uppercase text-red-950 hover:bg-red-200 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {event.status === "CANCELADO"? "Cancelado": "Cancelar"}
@@ -451,6 +587,45 @@ export function OrganizerPage({
 
         </section>
       </div>
+
+      <Modal
+        open={pendingCancel !== null}
+        onClose={() => setPendingCancel(null)}
+        label="Confirmar cancelamento da publicação"
+        className="modal--confirm"
+      >
+        {pendingCancel ? (
+          <div className="modal-text organizer-confirm">
+            <p className="modal-meta">Ação destrutiva</p>
+            <h2 className="modal-title">Cancelar publicação?</h2>
+            <p className="modal-desc">
+              “{pendingCancel.title}” será marcado como CANCELADO no feed e no
+              mapa. Quem favoritou o evento recebe o aviso. Não há como
+              desfazer.
+            </p>
+            <div className="organizer-confirm__actions">
+              <button
+                type="button"
+                className="organizer-confirm__keep"
+                onClick={() => setPendingCancel(null)}
+                autoFocus
+              >
+                Manter evento
+              </button>
+              <button
+                type="button"
+                className="organizer-confirm__cancel"
+                onClick={() => {
+                  handleCancel(pendingCancel.id);
+                  setPendingCancel(null);
+                }}
+              >
+                Sim, cancelar publicação
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
 
       {toast && <Toast message={toast} onClose={closeToast} />}
     </div>

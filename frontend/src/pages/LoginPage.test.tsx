@@ -48,6 +48,29 @@ describe("LoginPage", () => {
     expect(onLogin).toHaveBeenCalledWith(authResult);
   });
 
+  it("anuncia a falha de login como alert e vincula ao campo", () => {
+    render(<LoginPage onLogin={vi.fn()} />);
+
+    fireEvent.change(
+      screen.getByLabelText("E-mail cadastrado", {
+        selector: "input#login-email",
+      }),
+      { target: { value: "a@b.co" } },
+    );
+    fireEvent.change(
+      screen.getByLabelText("Senha", { selector: "input#login-password" }),
+      { target: { value: "   " } },
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^entrar$/i }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /informe e-mail e senha/i,
+    );
+    expect(
+      screen.getByLabelText("Senha", { selector: "input#login-password" }),
+    ).toHaveAttribute("aria-describedby", "login-error");
+  });
+
   it("entra direto com a conta de demonstração em um clique", () => {
     const onLogin = vi.fn();
     render(<LoginPage onLogin={onLogin} />);

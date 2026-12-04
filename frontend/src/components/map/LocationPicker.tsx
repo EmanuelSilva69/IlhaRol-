@@ -5,7 +5,8 @@ import "leaflet/dist/leaflet.css";
 import "./LocationPicker.css";
 
 import type { Coordinates } from "../../lib/geo";
-import { resolveTheme, tileConfigFor } from "../../lib/map";
+import { resolveTheme } from "../../lib/map";
+import { attachTileLayer } from "../../lib/mapTiles";
 import { useSiteTheme } from "../../theme/ThemeContext";
 
 interface LocationPickerProps {
@@ -75,11 +76,9 @@ export function LocationPicker({
     mapRef.current = map;
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
-    const config = tileConfigFor(mapTheme);
-    tileRef.current = L.tileLayer(config.url, {
-      attribution: config.attribution,
-      maxZoom: 19,
-    }).addTo(map);
+    attachTileLayer(map, mapTheme, null, (layer) => {
+      tileRef.current = layer;
+    });
     container.dataset.theme = resolveTheme(mapTheme);
 
     const marker = L.marker([latitude, longitude], {
@@ -127,14 +126,9 @@ export function LocationPicker({
       return;
     }
 
-    const config = tileConfigFor(mapTheme);
-    if (tileRef.current) {
-      map.removeLayer(tileRef.current);
-    }
-    tileRef.current = L.tileLayer(config.url, {
-      attribution: config.attribution,
-      maxZoom: 19,
-    }).addTo(map);
+    attachTileLayer(map, mapTheme, tileRef.current, (layer) => {
+      tileRef.current = layer;
+    });
     map.getContainer().dataset.theme = resolveTheme(mapTheme);
   }, [mapTheme]);
 

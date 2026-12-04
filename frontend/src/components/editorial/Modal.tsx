@@ -5,13 +5,20 @@ interface ModalProps {
   onClose: () => void;
   label: string;
   children: ReactNode;
+  className?: string;
 }
 
 /**
  * Modal sobre o <dialog> nativo: foco preso, Esc e backdrop funcionam
  * sem biblioteca extra.
  */
-export function Modal({ open, onClose, label, children }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  label,
+  children,
+  className,
+}: ModalProps) {
   const ref = useRef<HTMLDialogElement | null>(null);
 
   useEffect(() => {
@@ -32,7 +39,7 @@ export function Modal({ open, onClose, label, children }: ModalProps) {
   return (
     <dialog
       ref={ref}
-      className="modal"
+      className={`modal ${className ?? ""}`.trim()}
       aria-label={label}
       onClose={onClose}
       onClick={(event) => {

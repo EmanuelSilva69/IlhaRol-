@@ -7,28 +7,40 @@ import { neighborhoodCenters } from "../lib/geo";
 import { ThemeProvider } from "../theme/ThemeContext";
 import OrganizerPage from "./OrganizerPage";
 
-function renderOrganizer() {
+function renderOrganizer(
+  organizerId: string = INITIAL_USER_PROFILE.organizerId,
+) {
   const onPublishEvent = vi.fn();
+  const onCancelEvent = vi.fn();
 
   render(
     <ThemeProvider>
       <OrganizerPage
         events={INITIAL_EVENTS}
-        organizerId={INITIAL_USER_PROFILE.organizerId}
+        organizerId={organizerId}
         organizerName={INITIAL_USER_PROFILE.name}
-        onCancelEvent={vi.fn()}
+        onCancelEvent={onCancelEvent}
         onPublishEvent={onPublishEvent}
       />
     </ThemeProvider>,
   );
 
-  return { onPublishEvent };
+  return { onPublishEvent, onCancelEvent };
 }
 
 describe("OrganizerPage", () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.dataset.theme = "cordel";
+    window.history.replaceState(null, "", "/");
+
+    // jsdom não implementa o modal nativo do <dialog>.
+    HTMLDialogElement.prototype.showModal = function showModal() {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close = function close() {
+      this.removeAttribute("open");
+    };
   });
 
   it("persiste as coordenadas do bairro ao publicar", () => {
@@ -57,6 +69,45 @@ describe("OrganizerPage", () => {
         longitude: center.lng,
       }),
     );
+  });
+
+  it("pede confirmação antes de cancelar uma publicação", () => {
+    const { onCancelEvent } = renderOrganizer("org-carlos");
+
+    const cancelButton = screen
+      .getAllByRole("button", { name: /^cancelar$/i })
+      .find((button) => !button.hasAttribute("disabled"));
+    expect(cancelButton).toBeDefined();
+    fireEvent.click(cancelButton as HTMLElement);
+
+    expect(onCancelEvent).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { name: /cancelar publicação\?/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /sim, cancelar publicação/i }),
+    );
+
+    expect(onCancelEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("valida título, descrição, data e local antes de publicar", () => {
+    const { onPublishEvent } = renderOrganizer();
+
+    fireEvent.change(screen.getByLabelText(/título do evento/i), {
+      target: { value: "ab" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /publicar evento/i }));
+
+    expect(onPublishEvent).not.toHaveBeenCalled();
+    expect(screen.getByText(/pelo menos 3 caracteres/i)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/título do evento/i),
+    ).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByLabelText(/título do evento/i),
+    ).toHaveAttribute("aria-describedby", "event-title-error");
   });
 
   it("mostra o minimapa e as coordenadas formatadas", () => {

@@ -5,6 +5,7 @@ import {
   DEFAULT_ZOOM,
   MAP_THEME_OPTIONS,
   normalizeCategory,
+  OSM_FALLBACK_TILES,
   resolveTheme,
   tileConfigFor,
 } from "./map";
@@ -54,6 +55,16 @@ describe("tileConfigFor", () => {
     expect(tileConfigFor("thematic").url).toContain("light_all");
     expect(tileConfigFor("sepia").url).toContain("rastertiles/voyager");
     expect(tileConfigFor("azulejo").url).toContain("light_all");
+  });
+});
+
+describe("OSM_FALLBACK_TILES", () => {
+  it("aponta para o basemap público sem chave", () => {
+    expect(OSM_FALLBACK_TILES.url).toBe(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    );
+    expect(OSM_FALLBACK_TILES.url).not.toContain("key=");
+    expect(OSM_FALLBACK_TILES.attribution).toContain("OpenStreetMap");
   });
 });
 

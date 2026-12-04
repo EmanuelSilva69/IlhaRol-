@@ -1221,6 +1221,14 @@ button:focus-visible .rolling__layer--alt,
   background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
 
+.login-hint {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.04em;
+}
+
 .login-interest-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1567,6 +1575,45 @@ button:focus-visible .rolling__layer--alt,
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.organizer-field-error {
+  margin-top: 0.3rem;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+.modal.modal--confirm {
+  width: min(460px, calc(100% - 2rem));
+}
+
+.organizer-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.organizer-confirm__actions button {
+  flex: 1 1 160px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.organizer-confirm__actions .organizer-confirm__cancel {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* 12. Ticker vazado + inclinação -------------------------------- */

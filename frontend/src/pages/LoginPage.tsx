@@ -62,6 +62,7 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
 
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null);
+  const [recoveryError, setRecoveryError] = useState(false);
   const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
 
   const toggleInterest = (interest: string) => {
@@ -145,15 +146,18 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
     event.preventDefault();
 
     if (!recoveryEmail.trim()) {
+      setRecoveryError(true);
       setRecoveryFeedback("Informe o e-mail para receber o link.");
       return;
     }
 
     try {
       const result = await forgotPassword(recoveryEmail.trim());
+      setRecoveryError(false);
       setRecoveryFeedback(result.message);
       setRecoveryToken(result.token ?? null);
     } catch (error) {
+      setRecoveryError(true);
       setRecoveryFeedback(
         isApiError(error)
           ? error.message
@@ -229,7 +233,11 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
                   value={loginEmail}
                   onChange={(event) => setLoginEmail(event.target.value)}
                   placeholder="voce@exemplo.com"
+                  required
+                  autoComplete="email"
+                  maxLength={160}
                   aria-invalid={loginError}
+                  aria-describedby={loginError ? "login-error" : undefined}
                   style={{ width: "100%" }}
                 />
               </div>
@@ -242,7 +250,10 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
                   value={loginPassword}
                   onChange={(event) => setLoginPassword(event.target.value)}
                   placeholder="••••••••"
+                  required
+                  autoComplete="current-password"
                   aria-invalid={loginError}
+                  aria-describedby={loginError ? "login-error" : undefined}
                   style={{ width: "100%" }}
                 />
               </div>
@@ -273,7 +284,9 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
 
             {loginFeedback && (
               <p
-                role="status"
+                id="login-error"
+                role={loginError ? "alert" : "status"}
+                aria-live={loginError ? "assertive" : "polite"}
                 className={`login-feedback ${loginError ? "is-error" : ""}`}
               >
                 {loginFeedback}
@@ -293,6 +306,13 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
                         setRecoveryEmail(event.target.value)
                       }
                       placeholder="voce@exemplo.com"
+                      required
+                      autoComplete="email"
+                      maxLength={160}
+                      aria-invalid={recoveryError}
+                      aria-describedby={
+                        recoveryError ? "recovery-feedback" : undefined
+                      }
                       style={{ width: "100%" }}
                     />
                   </div>
@@ -301,7 +321,14 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
                   </button>
                 </form>
                 {recoveryFeedback && (
-                  <p role="status" className="login-feedback">
+                  <p
+                    id="recovery-feedback"
+                    role={recoveryError ? "alert" : "status"}
+                    aria-live={recoveryError ? "assertive" : "polite"}
+                    className={`login-feedback ${
+                      recoveryError ? "is-error" : ""
+                    }`}
+                  >
                     {recoveryFeedback}
                   </p>
                 )}
@@ -346,7 +373,12 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
                   value={registerName}
                   onChange={(event) => setRegisterName(event.target.value)}
                   placeholder="Seu nome completo"
+                  required
+                  minLength={3}
+                  maxLength={80}
+                  autoComplete="name"
                   aria-invalid={registerError}
+                  aria-describedby={registerError ? "register-error" : undefined}
                   style={{ width: "100%" }}
                 />
               </div>
@@ -359,7 +391,11 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
                   value={registerEmail}
                   onChange={(event) => setRegisterEmail(event.target.value)}
                   placeholder="voce@exemplo.com"
+                  required
+                  maxLength={160}
+                  autoComplete="email"
                   aria-invalid={registerError}
+                  aria-describedby={registerError ? "register-error" : undefined}
                   style={{ width: "100%" }}
                 />
               </div>
@@ -372,9 +408,19 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
                   value={registerPassword}
                   onChange={(event) => setRegisterPassword(event.target.value)}
                   placeholder="Mínimo de 8 caracteres"
+                  required
+                  minLength={8}
+                  maxLength={72}
+                  autoComplete="new-password"
                   aria-invalid={registerError}
+                  aria-describedby={`register-password-hint${
+                    registerError ? " register-error" : ""
+                  }`}
                   style={{ width: "100%" }}
                 />
+                <p id="register-password-hint" className="login-hint">
+                  Use pelo menos 8 caracteres.
+                </p>
               </div>
 
               <div>
@@ -432,7 +478,9 @@ export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
 
             {registerFeedback && (
               <p
-                role="status"
+                id="register-error"
+                role={registerError ? "alert" : "status"}
+                aria-live={registerError ? "assertive" : "polite"}
                 className={`login-feedback ${registerError ? "is-error" : ""}`}
               >
                 {registerFeedback}

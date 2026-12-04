@@ -90,7 +90,7 @@ export function ResetPasswordPage({
             </button>
           </div>
         ) : (
-          <form className="reset-form" onSubmit={handleSubmit}>
+          <form className="reset-form" onSubmit={handleSubmit} noValidate>
             <div>
               <label htmlFor="reset-token">Código de recuperação</label>
               <input
@@ -100,6 +100,10 @@ export function ResetPasswordPage({
                 onChange={(event) => setToken(event.target.value)}
                 placeholder="Cole o código recebido por e-mail"
                 autoComplete="one-time-code"
+                required
+                maxLength={200}
+                aria-invalid={Boolean(feedback)}
+                aria-describedby={feedback ? "reset-error" : undefined}
                 style={{ width: "100%" }}
               />
             </div>
@@ -113,6 +117,11 @@ export function ResetPasswordPage({
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Mínimo de 8 caracteres"
                 autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={72}
+                aria-invalid={Boolean(feedback)}
+                aria-describedby={feedback ? "reset-error" : undefined}
                 style={{ width: "100%" }}
               />
             </div>
@@ -126,6 +135,11 @@ export function ResetPasswordPage({
                 onChange={(event) => setConfirmation(event.target.value)}
                 placeholder="Repita a nova senha"
                 autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={72}
+                aria-invalid={Boolean(feedback)}
+                aria-describedby={feedback ? "reset-error" : undefined}
                 style={{ width: "100%" }}
               />
             </div>
@@ -137,7 +151,7 @@ export function ResetPasswordPage({
         )}
 
         {feedback && !success && (
-          <p role="alert" className="login-feedback is-error">
+          <p id="reset-error" role="alert" className="login-feedback is-error">
             {feedback}
           </p>
         )}

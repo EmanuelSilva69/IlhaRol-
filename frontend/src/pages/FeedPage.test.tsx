@@ -25,6 +25,7 @@ describe("FeedPage", () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.dataset.theme = "cordel";
+    window.history.replaceState(null, "", "/");
   });
 
   it("lista os 40 eventos da semente", () => {
@@ -72,6 +73,29 @@ describe("FeedPage", () => {
     cards.forEach((card) => {
       expect(within(card).getByText("Cinema")).toBeInTheDocument();
     });
+  });
+
+  it("restaura os filtros a partir da URL", () => {
+    window.history.replaceState(null, "", "/feed?bairro=Liberdade");
+
+    renderFeed();
+
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", {
+        name: /boi da floresta no terreiro da liberdade/i,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("grava os filtros na query string para compartilhar", () => {
+    renderFeed();
+
+    fireEvent.change(screen.getByLabelText(/bairro de são luís/i), {
+      target: { value: "Liberdade" },
+    });
+
+    expect(window.location.search).toContain("bairro=Liberdade");
   });
 
   it("mostra apenas os eventos marcados como realizados", () => {

@@ -21,6 +21,7 @@ import {
   type Coordinates,
 } from "../lib/geo";
 import { normalizeCategory } from "../lib/map";
+import { readMapFilters, writeMapFilters } from "../lib/urlFilters";
 import { usePulse } from "../lib/usePulse";
 import { useSiteTheme } from "../theme/ThemeContext";
 import type {
@@ -85,16 +86,30 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
   const { mapTheme: siteMapTheme } = useSiteTheme();
   const { pulseId, pulse } = usePulse();
 
+  const neighborhoods = useMemo(() => neighborhoodOptions(events), [events]);
+  const [initialFilters] = useState(readMapFilters);
+
   const [mapTheme, setMapTheme] = useState<MapTheme>(siteMapTheme);
   const [themeTouched, setThemeTouched] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialFilters.query);
   const [selectedCategories, setSelectedCategories] = useState<
     Set<EventCategory>
-  >(() => new Set(CATEGORY_ORDER));
-  const [neighborhood, setNeighborhood] = useState("TODOS");
-  const [period, setPeriod] = useState<EventPeriod>("TODOS");
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
-  const [showPast, setShowPast] = useState(true);
+  >(() =>
+    initialFilters.categories === null
+      ? new Set(CATEGORY_ORDER)
+      : new Set(initialFilters.categories),
+  );
+  const [neighborhood, setNeighborhood] = useState(() =>
+    initialFilters.neighborhood === "TODOS" ||
+    neighborhoods.includes(initialFilters.neighborhood)
+      ? initialFilters.neighborhood
+      : "TODOS",
+  );
+  const [period, setPeriod] = useState<EventPeriod>(initialFilters.period);
+  const [onlyFavorites, setOnlyFavorites] = useState(
+    initialFilters.onlyFavorites,
+  );
+  const [showPast, setShowPast] = useState(initialFilters.showPast);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
@@ -109,7 +124,26 @@ export function MapPage({ events, onToggleFavorite }: MapPageProps) {
     }
   }, [siteMapTheme, themeTouched]);
 
-  const neighborhoods = useMemo(() => neighborhoodOptions(events), [events]);
+  useEffect(() => {
+    writeMapFilters({
+      query,
+      categories: selectedCategories.size === CATEGORY_ORDER.length &&
+        CATEGORY_ORDER.every((value) => selectedCategories.has(value))
+        ? null
+        : [...selectedCategories],
+      neighborhood,
+      period,
+      onlyFavorites,
+      showPast,
+    });
+  }, [
+    query,
+    selectedCategories,
+    neighborhood,
+    period,
+    onlyFavorites,
+    showPast,
+  ]);
 
   const filteredEvents = useMemo(() => {
     const term = query.trim().toLowerCase();

@@ -4,12 +4,8 @@ import { useEffect, useRef } from "react";
 import "leaflet/dist/leaflet.css";
 import "./EventMap.css";
 
-import {
-  DEFAULT_CENTER,
-  DEFAULT_ZOOM,
-  resolveTheme,
-  tileConfigFor,
-} from "../lib/map";
+import { DEFAULT_CENTER, DEFAULT_ZOOM, resolveTheme } from "../lib/map";
+import { attachTileLayer } from "../lib/mapTiles";
 import type { Coordinates } from "../lib/geo";
 import { createEventIcon, eventLabel } from "../lib/markers";
 import type { MapEvent, MapTheme } from "../types/event";
@@ -145,20 +141,14 @@ export function EventMap({
       return;
     }
 
-    const config = tileConfigFor(theme);
     const nextTheme = resolveTheme(theme);
     const isSwitch =
       lastThemeRef.current !== null && lastThemeRef.current !== nextTheme;
     const container = map.getContainer();
 
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current);
-    }
-
-    tileLayerRef.current = L.tileLayer(config.url, {
-      attribution: config.attribution,
-      maxZoom: 19,
-    }).addTo(map);
+    attachTileLayer(map, theme, tileLayerRef.current, (layer) => {
+      tileLayerRef.current = layer;
+    });
 
     container.dataset.theme = nextTheme;
     lastThemeRef.current = nextTheme;

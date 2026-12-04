@@ -10,6 +10,16 @@ const CARTO_API_KEY =
   import.meta.env.VITE_CARTO_API_KEY ||
   "cb1_57o6_1_3d9ecbeb6122fd418e592c10";
 
+/**
+ * Plano B quando o CARTO rejeita a chave ou estoura a cota: o basemap público
+ * do OpenStreetMap continua servindo os ladrilhos, sem chave.
+ */
+export const OSM_FALLBACK_TILES = {
+  url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  attribution:
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+};
+
 const CARTO_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
