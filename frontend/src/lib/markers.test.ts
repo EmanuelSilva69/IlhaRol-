@@ -26,6 +26,13 @@ describe("markerSvgFor", () => {
     expect(markerSvgFor("literatura")).toContain("#64748b");
     expect(markerSvgFor(undefined)).toContain("#64748b");
   });
+
+  it("torna únicos os IDs e as referências url(#...) por marcador", () => {
+    const svg = markerSvgFor("musica", "musica-1-3");
+    expect(svg).toContain('id="ir-reggae-pin-musica-1-3"');
+    expect(svg).toContain('url(#ir-reggae-pin-musica-1-3)');
+    expect(svg).not.toContain('id="ir-reggae-pin"');
+  });
 });
 
 describe("markerMetricsFor", () => {

@@ -1,6 +1,8 @@
 import { type FormEvent, useState } from "react";
 
-import RfBadge from "../components/RfBadge";
+import Photo from "../components/editorial/Photo";
+import RollingText from "../components/typography/RollingText";
+import { HERO_PHOTO } from "../data/slzMedia";
 import { SAO_LUIS_NEIGHBORHOODS } from "../data/mockEvents";
 import {
   forgotPassword,
@@ -9,9 +11,15 @@ import {
   register as apiRegister,
   type AuthResult,
 } from "../lib/api";
+import {
+  demoLogin,
+  isLocalAuthError,
+} from "../lib/localAuth";
 
 interface LoginPageProps {
   onLogin: (result: AuthResult) => void;
+  /** Mensagem vinda de /login?redefinida=1 depois do reset de senha. */
+  notice?: string | null;
 }
 
 const INTERESTS = [
@@ -27,7 +35,10 @@ const INTERESTS = [
   "Cinema",
 ];
 
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage({ onLogin, notice = null }: LoginPageProps) {
+  const [mode, setMode] = useState<"entrar" | "criar">("entrar");
+  const [showRecovery, setShowRecovery] = useState(false);
+
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginFeedback, setLoginFeedback] = useState<string | null>(null);
@@ -51,6 +62,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null);
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
 
   const toggleInterest = (interest: string) => {
     setRegisterInterests((prev) =>
@@ -65,9 +77,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     if (!loginEmail.trim() || !loginPassword.trim()) {
       setLoginError(true);
       setLoginShake((current) => current + 1);
-      setLoginFeedback(
-        "Informe e-mail e senha para autenticar. Credenciais inválidas são rejeitadas.",
-      );
+      setLoginFeedback("Informe e-mail e senha para entrar.");
       return;
     }
 
@@ -76,34 +86,34 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     try {
       const result = await apiLogin(loginEmail.trim(), loginPassword);
       onLogin(result);
-      setLoginFeedback(
-        `Sessão iniciada com sucesso para ${result.profile.name}. Sessão autenticada.`,
-      );
+      setLoginFeedback(`Bem-vindo de volta, ${result.profile.name}.`);
     } catch (error) {
       setLoginError(true);
       setLoginShake((current) => current + 1);
       setLoginFeedback(
-        isApiError(error)
+        isApiError(error) || isLocalAuthError(error)
           ? error.message
-          : "Não foi possível conectar à API. Verifique se o back-end está no ar.",
+          : "Não foi possível entrar agora. Tente de novo.",
       );
     }
   };
 
   const handleRegister = async (event: FormEvent) => {
     event.preventDefault();
-    if (!registerName.trim() || !registerEmail.trim() || !registerPassword.trim()) {
+    if (
+      !registerName.trim() ||
+      !registerEmail.trim() ||
+      !registerPassword.trim()
+    ) {
       setRegisterError(true);
       setRegisterShake((current) => current + 1);
-      setRegisterFeedback(
-        "Preencha nome, e-mail e senha. E-mails já cadastrados são bloqueados.",
-      );
+      setRegisterFeedback("Preencha nome, e-mail e senha para criar a conta.");
       return;
     }
     if (registerPassword.length < 8) {
       setRegisterError(true);
       setRegisterShake((current) => current + 1);
-      setRegisterFeedback("A senha deve ter pelo menos 8 caracteres.");
+      setRegisterFeedback("A senha precisa ter pelo menos 8 caracteres.");
       return;
     }
 
@@ -119,16 +129,14 @@ export function LoginPage({ onLogin }: LoginPageProps) {
         role: registerIsProducer ? "producer" : "visitor",
       });
       onLogin(result);
-      setRegisterFeedback(
-        `Conta criada para ${result.profile.name}. Perfil e preferências salvos no banco.`,
-      );
+      setRegisterFeedback(`Conta criada. Bom te ter na ilha, ${result.profile.name}.`);
     } catch (error) {
       setRegisterError(true);
       setRegisterShake((current) => current + 1);
       setRegisterFeedback(
-        isApiError(error)
+        isApiError(error) || isLocalAuthError(error)
           ? error.message
-          : "Não foi possível cadastrar agora. Verifique a API e tente novamente.",
+          : "Não foi possível criar a conta agora. Tente novamente.",
       );
     }
   };
@@ -137,178 +145,214 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     event.preventDefault();
 
     if (!recoveryEmail.trim()) {
-      setRecoveryFeedback(
-        "Informe o e-mail cadastrado para receber o link de redefinição.",
-      );
+      setRecoveryFeedback("Informe o e-mail para receber o link.");
       return;
     }
 
     try {
       const result = await forgotPassword(recoveryEmail.trim());
-      setRecoveryFeedback(
-        result.reset_token
-          ? `${result.message} Token de desenvolvimento: ${result.reset_token}`
-          : result.message,
-      );
+      setRecoveryFeedback(result.message);
+      setRecoveryToken(result.token ?? null);
     } catch (error) {
       setRecoveryFeedback(
         isApiError(error)
           ? error.message
-          : "Não foi possível solicitar a recuperação agora.",
+          : "Não foi possível pedir a recuperação agora.",
       );
     }
   };
 
   return (
-    <div className="space-y-6">
-      <RfBadge
-        screenNumber="Tela 3"
-        screenTitle="Autenticação, Cadastro e Recuperação de Acesso"
-        rfs={["RF01a", "RF01b", "RF09"]}
-        rnfs={["RNF02", "RNF06"]}
-        userStories={["US01"]}
-        description="Centraliza entrada, criação de conta com bairro e interesses culturais e solicitação de redefinição de senha por link de uso único. Simula a sessão JWT e mantém o acesso às áreas restritas do protótipo."
-      />
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="border-2 border-black bg-white p-5">
-          <h2 className="text-sm font-black uppercase tracking-wide">
-            Entrar na conta
-          </h2>
-          <p className="mt-1 text-xs text-neutral-600">
-            Ações de perfil, favoritos, avaliações, agenda e denúncias exigem
-            autenticação.
+    <div className="login-page">
+      <div className="login-visual">
+        <Photo
+          src={HERO_PHOTO.src}
+          alt={HERO_PHOTO.alt}
+          tone={HERO_PHOTO.tone}
+          aspect="auto"
+        />
+        <div className="login-visual-copy">
+          <p className="eyebrow" style={{ color: "var(--accent-2-on-dark)" }}>
+            IlhaRolê · São Luís
           </p>
+          <h2>A ilha acontece aqui.</h2>
+          <p>
+            Salve seus rolês favoritos, acompanhe mudanças de última hora e
+            receba avisos de quem faz cultura na cidade.
+          </p>
+        </div>
+      </div>
 
-          <form
-            onSubmit={handleLogin}
-            onAnimationEnd={() => setLoginShake(0)}
-            className={`mt-4 space-y-3 ${loginShake ? "anim-shake" : ""}`}
-          >
-            <div>
-              <label
-                htmlFor="login-email"
-                className="block text-xs font-bold uppercase"
-              >
-                E-mail cadastrado
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                value={loginEmail}
-                onChange={(event) => setLoginEmail(event.target.value)}
-                placeholder="voce@exemplo.com"
-                aria-invalid={loginError}
-                className={`mt-1 w-full border-2 px-3 py-1.5 text-xs focus:outline-2 focus:outline-offset-2 focus:outline-black ${
-                  loginError ? "border-red-700 bg-red-50" : "border-black"
-                }`}
-              />
-            </div>
+      <div className="login-panel">
+        <div className="login-card">
+          <p className="eyebrow">Sua conta</p>
+          <h1 className="login-title">
+            {mode === "entrar" ? "Entrar" : "Criar conta"}
+          </h1>
 
-            <div>
-              <label
-                htmlFor="login-password"
-                className="block text-xs font-bold uppercase"
-              >
-                Senha
-              </label>
-              <input
-                id="login-password"
-                type="password"
-                value={loginPassword}
-                onChange={(event) => setLoginPassword(event.target.value)}
-                placeholder="••••••••"
-                aria-invalid={loginError}
-                className={`mt-1 w-full border-2 px-3 py-1.5 text-xs focus:outline-2 focus:outline-offset-2 focus:outline-black ${
-                  loginError ? "border-red-700 bg-red-50" : "border-black"
-                }`}
-              />
-            </div>
-
-            <div className="grid gap-2 sm:grid-cols-2">
-              <button
-                type="submit"
-                className="w-full cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white hover:bg-neutral-800"
-              >
-                Entrar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginEmail("produtor@example.com");
-                  setLoginPassword("demo1234");
-                }}
-                className="w-full cursor-pointer border-2 border-black bg-amber-200 px-4 py-2 text-xs font-black uppercase text-black hover:bg-amber-300"
-              >
-                Usar conta de demonstração
-              </button>
-            </div>
-            <p className="text-[11px] text-neutral-600">
-              Conta de demonstração: <strong>produtor@example.com</strong> /{" "}
-              <strong>demo1234</strong>
-            </p>
-          </form>
-
-          {loginFeedback && (
-            <p
-              role="status"
-              className="mt-3 border border-black bg-emerald-100 p-2 text-xs font-bold text-black"
+          <div className="login-tabs" role="tablist" aria-label="Acesso à conta">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "entrar"}
+              aria-controls="login-panel-entrar"
+              onClick={() => setMode("entrar")}
             >
-              {loginFeedback}
-            </p>
-          )}
+              Entrar
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "criar"}
+              aria-controls="login-panel-criar"
+              onClick={() => setMode("criar")}
+            >
+              Criar conta
+            </button>
+          </div>
 
-          <p className="mt-4 text-xs text-neutral-600">
-            Ainda não tem conta?{" "}
-            <a href="#/login" className="font-black underline">
-              Use o formulário de cadastro ao lado
-            </a>
-            .
-          </p>
-        </section>
-
-        <section className="border-2 border-black bg-white p-5">
-          <h2 className="text-sm font-black uppercase tracking-wide">
-            Criar conta
-          </h2>
-          <p className="mt-1 text-xs text-neutral-600">
-            O bairro e os interesses informados alimentam os alertas de novos
-            eventos compatíveis.
-          </p>
-
-          <form
-            onSubmit={handleRegister}
-            onAnimationEnd={() => setRegisterShake(0)}
-            className={`mt-4 space-y-3 ${registerShake ? "anim-shake" : ""}`}
+          <div
+            id="login-panel-entrar"
+            role="tabpanel"
+            hidden={mode !== "entrar"}
           >
-            <div>
-              <label
-                htmlFor="register-name"
-                className="block text-xs font-bold uppercase"
-              >
-                Nome completo
-              </label>
-              <input
-                id="register-name"
-                type="text"
-                value={registerName}
-                onChange={(event) => setRegisterName(event.target.value)}
-                placeholder="Seu nome completo"
-                aria-invalid={registerError}
-                className={`mt-1 w-full border-2 px-3 py-1.5 text-xs focus:outline-2 focus:outline-offset-2 focus:outline-black ${
-                  registerError ? "border-red-700 bg-red-50" : "border-black"
-                }`}
-              />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
+            <form
+              onSubmit={handleLogin}
+              onAnimationEnd={() => setLoginShake(0)}
+              className={`login-form ${loginShake ? "anim-shake" : ""}`}
+            >
               <div>
-                <label
-                  htmlFor="register-email"
-                  className="block text-xs font-bold uppercase"
+                <label htmlFor="login-email">E-mail cadastrado</label>
+                <input
+                  id="login-email"
+                  type="email"
+                  value={loginEmail}
+                  onChange={(event) => setLoginEmail(event.target.value)}
+                  placeholder="voce@exemplo.com"
+                  aria-invalid={loginError}
+                  style={{ width: "100%" }}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="login-password">Senha</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  value={loginPassword}
+                  onChange={(event) => setLoginPassword(event.target.value)}
+                  placeholder="••••••••"
+                  aria-invalid={loginError}
+                  style={{ width: "100%" }}
+                />
+              </div>
+
+              <button type="submit" className="login-submit">
+                <RollingText hover="Bora">Entrar</RollingText>
+              </button>
+
+              <div className="login-links">
+                <button
+                  type="button"
+                  onClick={() => setShowRecovery((value) => !value)}
+                  aria-expanded={showRecovery}
                 >
-                  E-mail
-                </label>
+                  Esqueci minha senha
+                </button>
+                <button type="button" onClick={() => setMode("criar")}>
+                  Criar conta
+                </button>
+              </div>
+            </form>
+
+            {notice && !loginFeedback && (
+              <p role="status" className="login-feedback">
+                {notice}
+              </p>
+            )}
+
+            {loginFeedback && (
+              <p
+                role="status"
+                className={`login-feedback ${loginError ? "is-error" : ""}`}
+              >
+                {loginFeedback}
+              </p>
+            )}
+
+            {showRecovery && (
+              <div className="login-recovery">
+                <form onSubmit={handleRecovery} className="login-form">
+                  <div>
+                    <label htmlFor="recovery-email">E-mail cadastrado</label>
+                    <input
+                      id="recovery-email"
+                      type="email"
+                      value={recoveryEmail}
+                      onChange={(event) =>
+                        setRecoveryEmail(event.target.value)
+                      }
+                      placeholder="voce@exemplo.com"
+                      style={{ width: "100%" }}
+                    />
+                  </div>
+                  <button type="submit" className="login-submit">
+                    Enviar link de redefinição
+                  </button>
+                </form>
+                {recoveryFeedback && (
+                  <p role="status" className="login-feedback">
+                    {recoveryFeedback}
+                  </p>
+                )}
+
+                {recoveryFeedback && (
+                  <a
+                    className="login-reset-link"
+                    href={
+                      recoveryToken
+                        ? `/redefinir-senha?token=${encodeURIComponent(recoveryToken)}`
+                        : "/redefinir-senha"
+                    }
+                  >
+                    Já tenho o código · Redefinir senha →
+                  </a>
+                )}
+              </div>
+            )}
+
+            <div className="login-demo">
+              <button type="button" onClick={() => onLogin(demoLogin())}>
+                Entrar com conta de demonstração
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="login-panel-criar"
+            role="tabpanel"
+            hidden={mode !== "criar"}
+          >
+            <form
+              onSubmit={handleRegister}
+              onAnimationEnd={() => setRegisterShake(0)}
+              className={`login-form ${registerShake ? "anim-shake" : ""}`}
+            >
+              <div>
+                <label htmlFor="register-name">Nome completo</label>
+                <input
+                  id="register-name"
+                  type="text"
+                  value={registerName}
+                  onChange={(event) => setRegisterName(event.target.value)}
+                  placeholder="Seu nome completo"
+                  aria-invalid={registerError}
+                  style={{ width: "100%" }}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="register-email">E-mail</label>
                 <input
                   id="register-email"
                   type="email"
@@ -316,19 +360,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   onChange={(event) => setRegisterEmail(event.target.value)}
                   placeholder="voce@exemplo.com"
                   aria-invalid={registerError}
-                  className={`mt-1 w-full border-2 px-3 py-1.5 text-xs focus:outline-2 focus:outline-offset-2 focus:outline-black ${
-                    registerError ? "border-red-700 bg-red-50" : "border-black"
-                  }`}
+                  style={{ width: "100%" }}
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="register-password"
-                  className="block text-xs font-bold uppercase"
-                >
-                  Senha
-                </label>
+                <label htmlFor="register-password">Senha</label>
                 <input
                   id="register-password"
                   type="password"
@@ -336,140 +373,74 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                   onChange={(event) => setRegisterPassword(event.target.value)}
                   placeholder="Mínimo de 8 caracteres"
                   aria-invalid={registerError}
-                  className={`mt-1 w-full border-2 px-3 py-1.5 text-xs focus:outline-2 focus:outline-offset-2 focus:outline-black ${
-                    registerError ? "border-red-700 bg-red-50" : "border-black"
-                  }`}
+                  style={{ width: "100%" }}
                 />
               </div>
-            </div>
 
-            <div>
-              <label
-                htmlFor="register-neighborhood"
-                className="block text-xs font-bold uppercase"
-              >
-                Bairro de São Luís
-              </label>
-              <select
-                id="register-neighborhood"
-                value={registerNeighborhood}
-                onChange={(event) =>
-                  setRegisterNeighborhood(event.target.value)
-                }
-                className="mt-1 w-full border-2 border-black bg-white px-2.5 py-1.5 text-xs font-medium"
-              >
-                {SAO_LUIS_NEIGHBORHOODS.map((neighborhood) => (
-                  <option key={neighborhood} value={neighborhood}>
-                    {neighborhood}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <label className="flex cursor-pointer items-start gap-2 border border-black bg-neutral-50 p-2 text-[11px]">
-              <input
-                type="checkbox"
-                checked={registerIsProducer}
-                onChange={(event) =>
-                  setRegisterIsProducer(event.target.checked)
-                }
-                className="mt-0.5 accent-black"
-              />
-              <span>
-                <strong className="block uppercase">
-                  Sou produtor cultural
-                </strong>
-                Quero publicar e gerenciar eventos na plataforma.
-              </span>
-            </label>
-
-            <fieldset>
-              <legend className="text-xs font-bold uppercase">
-                Preferências culturais
-              </legend>
-              <div className="mt-1 grid grid-cols-2 gap-1 text-[11px]">
-                {INTERESTS.map((interest) => (
-                  <label
-                    key={interest}
-                    className="flex cursor-pointer items-center gap-1.5 border border-neutral-300 px-1.5 py-1"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={registerInterests.includes(interest)}
-                      onChange={() => toggleInterest(interest)}
-                      className="accent-black"
-                    />
-                    {interest}
-                  </label>
-                ))}
+              <div>
+                <label htmlFor="register-neighborhood">Bairro de São Luís</label>
+                <select
+                  id="register-neighborhood"
+                  value={registerNeighborhood}
+                  onChange={(event) =>
+                    setRegisterNeighborhood(event.target.value)
+                  }
+                  style={{ width: "100%" }}
+                >
+                  {SAO_LUIS_NEIGHBORHOODS.map((neighborhood) => (
+                    <option key={neighborhood} value={neighborhood}>
+                      {neighborhood}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </fieldset>
 
-            <button
-              type="submit"
-              className="w-full cursor-pointer border-2 border-black bg-amber-200 px-4 py-2 text-xs font-black uppercase text-black hover:bg-amber-300"
-            >
-              Criar conta
-            </button>
-          </form>
+              <label className="login-producer">
+                <input
+                  type="checkbox"
+                  checked={registerIsProducer}
+                  onChange={(event) =>
+                    setRegisterIsProducer(event.target.checked)
+                  }
+                />
+                <span>
+                  <strong>Sou produtor cultural</strong>
+                  Quero publicar e gerenciar eventos na plataforma.
+                </span>
+              </label>
 
-          {registerFeedback && (
-            <p
-              role="status"
-              className="mt-3 border border-black bg-emerald-100 p-2 text-xs font-bold text-black"
-            >
-              {registerFeedback}
-            </p>
-          )}
-        </section>
-      </div>
+              <fieldset>
+                <legend>Preferências culturais</legend>
+                <div className="login-interest-grid">
+                  {INTERESTS.map((interest) => (
+                    <label key={interest}>
+                      <input
+                        type="checkbox"
+                        checked={registerInterests.includes(interest)}
+                        onChange={() => toggleInterest(interest)}
+                      />
+                      {interest}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
 
-      <section className="border-2 border-dashed border-black bg-neutral-50 p-5">
-        <h2 className="text-sm font-black uppercase tracking-wide">
-          Recuperar acesso
-        </h2>
-        <p className="mt-1 text-xs text-neutral-600">
-          Solicite um link de uso único por e-mail. A redefinição não exige que o
-          usuário esteja autenticado.
-        </p>
+              <button type="submit" className="login-submit">
+                <RollingText hover="Bora">Criar conta</RollingText>
+              </button>
+            </form>
 
-        <form
-          onSubmit={handleRecovery}
-          className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
-        >
-          <div className="flex-1">
-            <label
-              htmlFor="recovery-email"
-              className="block text-xs font-bold uppercase"
-            >
-              E-mail cadastrado
-            </label>
-            <input
-              id="recovery-email"
-              type="email"
-              value={recoveryEmail}
-              onChange={(event) => setRecoveryEmail(event.target.value)}
-              placeholder="voce@exemplo.com"
-              className="mt-1 w-full border-2 border-black px-3 py-1.5 text-xs"
-            />
+            {registerFeedback && (
+              <p
+                role="status"
+                className={`login-feedback ${registerError ? "is-error" : ""}`}
+              >
+                {registerFeedback}
+              </p>
+            )}
           </div>
-          <button
-            type="submit"
-            className="cursor-pointer border-2 border-black bg-white px-4 py-2 text-xs font-black uppercase text-black hover:bg-neutral-100"
-          >
-            Enviar link de redefinição
-          </button>
-        </form>
-
-        {recoveryFeedback && (
-          <p
-            role="status"
-            className="mt-3 border border-black bg-emerald-100 p-2 text-xs font-bold text-black"
-          >
-            {recoveryFeedback}
-          </p>
-        )}
-      </section>
+        </div>
+      </div>
     </div>
   );
 }

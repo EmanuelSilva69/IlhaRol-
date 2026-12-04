@@ -13,7 +13,7 @@ O restante do produto (autenticação, CRUD de eventos, feed, favoritos, avalia�
 
 Este repositório é um **protótipo**, não um site final:
 
-- o front-end é um protótipo navegável na identidade **Xilogravura / Cordel**, com seis telas (feed/mapa, detalhes, login, agenda, organizador e perfil);
+- o front-end é o produto completo na identidade **Xilogravura / Cordel**: home editorial, feed, mapa em tela cheia, evento, login e redefinição de senha, agenda, organizador, perfil e créditos;
 - o back-end já expõe autenticação JWT, perfil, eventos, favoritos, avaliações, notificações, denúncias e recuperação de senha;
 - o front-end consome a API quando ela está disponível e mantém um fallback mockado para o protótipo;
 - o mapa Leaflet, os filtros, a agenda e a central de perfil funcionam sobre esse estado.
@@ -32,22 +32,26 @@ integração com a API e os testes existentes.
 | Dados | API FastAPI + fallback mockado |
 | Testes | Vitest (unitários de páginas e mapa) |
 
-![Feed Cordel no desktop](frontend/docs/feed-desktop.png)
+![Home Cordel no desktop](frontend/docs/home-desktop.png)
 
-![Feed Cordel no mobile](frontend/docs/feed-mobile.png)
+![Mapa em tela cheia](frontend/docs/mapa-desktop.png)
 
 ![Feed no modo Tinta](frontend/docs/feed-tinta.png)
 
 O que mudou nesta migração:
 
-- paleta e fontes saíram de `frontend/src/styles/tokens.css` e `cordel.css`;
-- cabeçalho, rodapé e seletor de tema foram substituídos pela versão Cordel;
-- os badges `TELA/RF/US` deixaram de renderizar e a faixa “telas do protótipo”
-  saiu do cabeçalho;
-- o painel “estados de teste” e o seletor de evento de demonstração saíram do
-  feed e da ficha do evento;
-- a lógica de API, paginação, filtros, favoritos, avaliações e denúncias ficou
-  intacta.
+- o app completo do protótipo Cordel foi incorporado ao `frontend/`: home
+  editorial, mapa em tela cheia, redefinição de senha, perfil de visitante e
+  créditos;
+- as 34 fotos locais e os componentes editoriais, de evento, de mapa e de
+  perfil passaram a viver no app oficial;
+- as rotas deixaram de usar hash e agora são caminhos limpos (`/feed`,
+  `/mapa`, `/evento/:id`, `/creditos` etc.);
+- o tema Cordel/Tinta é aplicado antes da primeira pintura, com preferência em
+  `localStorage`;
+- os badges `TELA/RF/US`, a faixa “telas do protótipo” e os controles de
+  demonstração saíram da interface;
+- a integração com a API, os testes e o Docker continuam no mesmo lugar.
 
 ### `design_cordel/` — protótipo que originou a direção
 
@@ -212,6 +216,8 @@ docker compose -f devops/docker-compose.yml run --rm api pytest -q
 
 O front-end oficial está em `frontend/`, na identidade Cordel, e documenta o mapa e os componentes em [`frontend/README.md`](frontend/README.md). O protótipo independente que originou a direção está em [`design_cordel/`](design_cordel/README.md) — veja [Identidade visual](#identidade-visual).
 
+Rotas: `/` (home), `/feed`, `/mapa`, `/evento/:id`, `/login`, `/redefinir-senha`, `/minha-agenda`, `/organizador`, `/perfil`, `/perfil/:id` e `/creditos`. O roteador usa a History API e converte links antigos com `#/`.
+
 ```bash
 docker compose -f devops/docker-compose.yml up -d web
 ```
@@ -292,6 +298,7 @@ Verificação executada em 12/11/2026:
 - Mapa: temas claro, escuro e temático funcionando; marcadores de exemplo para as 10 categorias (Bumba, Música/Reggae, Teatro, Gastronomia, Museus, Tambor de Crioula, Samba/Pagode, Orla/Praia, Feirinhas/Artesanato e Cinema/Audiovisual).
 - `prefers-reduced-motion: reduce`: animações dos marcadores desligadas.
 - Testes: 10 no back-end e 29 no front-end; build de produção gerado.
+- Migração Cordel (04/12/2026): **102 testes** no front-end, build com code-split e smoke de **10 rotas × 3 larguras** sem overflow, erro de console ou 404 local; mapa com 30 tiles e chave válida.
 - Scripts `db-shell` e `db-backup` testados; script de inicialização executado em volume novo.
 - Banco: init, 6 migrações, seed, verificação estrutural, smoke tests, reset, backup/restore e perfis pgAdmin/PgBouncer/exporter/backup testados em volume novo.
 - Perfil: central do usuário com dados, agenda, avaliações, eventos, notificações, denúncias e segurança; perfil persistido no `localStorage` do protótipo.

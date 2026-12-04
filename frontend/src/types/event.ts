@@ -10,7 +10,14 @@ export type EventCategory =
   | "feirinha"
   | "cinema";
 
-export type MapTheme = "light" | "dark" | "thematic";
+export type MapTheme =
+  | "light"
+  | "dark"
+  | "thematic"
+  | "sepia"
+  | "azulejo";
+
+export type AuthMode = "remote" | "local" | "demo";
 
 export type EventStatus = "ATIVO" | "CANCELADO" | "REALIZADO";
 
@@ -80,6 +87,8 @@ export interface NewEventInput {
   location: string;
   neighborhood: string;
   bannerUrl: string;
+  latitude: number;
+  longitude: number;
 }
 
 export interface CulturalEvent extends MapEvent {

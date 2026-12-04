@@ -1,5 +1,12 @@
 import { normalizeCategory } from "./map";
+import {
+  forgotLocalPassword,
+  loginLocal,
+  registerLocal,
+  resetLocalPassword,
+} from "./localAuth";
 import type {
+  AuthMode,
   CulturalEvent,
   EventReview,
   EventStatus,
@@ -11,12 +18,24 @@ import type {
   UserRole,
 } from "../types/event";
 
-const API_BASE = (
-  import.meta.env.VITE_API_URL ?? "http://localhost:8000"
-).replace(/\/$/, "");
+const DEV_API_FALLBACK = import.meta.env.DEV ? "http://localhost:8000" : "";
+const API_BASE = (import.meta.env.VITE_API_URL ?? DEV_API_FALLBACK).replace(
+  /\/$/,
+  "",
+);
+
+/**
+ * O site publicado é estático. Só tentamos a API quando ela foi apontada
+ * explicitamente (VITE_API_URL) ou quando o modo de desenvolvimento pediu
+ * carga automática (VITE_API_AUTO=true). Caso contrário, autenticação e
+ * cadastro acontecem localmente, sem erro de conexão no console.
+ */
+const REMOTE_API_ENABLED =
+  Boolean(import.meta.env.VITE_API_URL) ||
+  import.meta.env.VITE_API_AUTO === "true";
 
 const DEFAULT_BANNER =
-  "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?auto=format&fit=crop&w=900&q=80";
+  "/assets/images/slz/role-bumba.webp";
 
 const CATEGORY_TO_API: Record<string, string> = {
   bumba: "bumba-meu-boi",
@@ -115,6 +134,7 @@ interface ApiTokenResponse {
 export interface AuthResult {
   token: string;
   profile: UserProfile;
+  mode?: AuthMode;
 }
 
 export class ApiError extends Error {
@@ -244,19 +264,38 @@ export function mapReport(report: ApiReport): UserReport {
   };
 }
 
+function isNetworkFailure(error: unknown): boolean {
+  return (
+    error instanceof TypeError ||
+    (error instanceof DOMException && error.name === "AbortError")
+  );
+}
+
 export async function login(
   email: string,
   password: string,
 ): Promise<AuthResult> {
-  const response = await request<ApiTokenResponse>("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
+  if (!REMOTE_API_ENABLED) {
+    return loginLocal(email, password);
+  }
 
-  return {
-    token: response.access_token,
-    profile: mapProfile(response.user),
-  };
+  try {
+    const response = await request<ApiTokenResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+
+    return {
+      token: response.access_token,
+      profile: mapProfile(response.user),
+      mode: "remote",
+    };
+  } catch (error) {
+    if (isNetworkFailure(error)) {
+      return loginLocal(email, password);
+    }
+    throw error;
+  }
 }
 
 export async function register(input: {
@@ -267,18 +306,30 @@ export async function register(input: {
   interests: string[];
   role?: "visitor" | "producer";
 }): Promise<AuthResult> {
-  const response = await request<ApiTokenResponse>("/api/auth/register", {
-    method: "POST",
-    body: JSON.stringify({
-      ...input,
-      role: input.role ?? "producer",
-    }),
-  });
+  if (!REMOTE_API_ENABLED) {
+    return registerLocal(input);
+  }
 
-  return {
-    token: response.access_token,
-    profile: mapProfile(response.user),
-  };
+  try {
+    const response = await request<ApiTokenResponse>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        ...input,
+        role: input.role ?? "producer",
+      }),
+    });
+
+    return {
+      token: response.access_token,
+      profile: mapProfile(response.user),
+      mode: "remote",
+    };
+  } catch (error) {
+    if (isNetworkFailure(error)) {
+      return registerLocal(input);
+    }
+    throw error;
+  }
 }
 
 export async function getProfile(token: string): Promise<UserProfile> {
@@ -288,11 +339,28 @@ export async function getProfile(token: string): Promise<UserProfile> {
 
 export async function forgotPassword(
   email: string,
-): Promise<{ message: string; reset_token?: string | null }> {
-  return request("/api/auth/forgot-password", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
+): Promise<{ message: string; token?: string }> {
+  if (!REMOTE_API_ENABLED) {
+    return forgotLocalPassword(email);
+  }
+
+  try {
+    const result = await request<{ message: string; reset_token?: string }>(
+      "/api/auth/forgot-password",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      },
+    );
+    // Em desenvolvimento a API pode devolver o token; ele só alimenta o link
+    // de redefinição e nunca é exibido como texto na interface.
+    return { message: result.message, token: result.reset_token };
+  } catch (error) {
+    if (isNetworkFailure(error)) {
+      return forgotLocalPassword(email);
+    }
+    throw error;
+  }
 }
 
 export async function updateProfile(
@@ -338,6 +406,27 @@ export async function changePassword(
       new_password: newPassword,
     }),
   }, token);
+}
+
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  if (!REMOTE_API_ENABLED) {
+    return resetLocalPassword(token, newPassword);
+  }
+
+  try {
+    return await request<{ message: string }>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, new_password: newPassword }),
+    });
+  } catch (error) {
+    if (isNetworkFailure(error)) {
+      return resetLocalPassword(token, newPassword);
+    }
+    throw error;
+  }
 }
 
 export async function listEvents(options?: {
@@ -517,8 +606,8 @@ export async function createEvent(
         venue_name: input.location,
         address: input.location,
         neighborhood: input.neighborhood,
-        latitude: -2.5297,
-        longitude: -44.3028,
+        latitude: input.latitude,
+        longitude: input.longitude,
         banner_url: input.bannerUrl,
         price_cents: 0,
         is_free: true,

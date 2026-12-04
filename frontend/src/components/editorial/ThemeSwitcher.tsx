@@ -1,7 +1,7 @@
-import { SITE_THEMES, useSiteTheme } from "../theme/ThemeContext";
+import { SITE_THEMES, useSiteTheme } from "../../theme/ThemeContext";
 
 interface ThemeSwitcherProps {
-  /** No menu mobile os rótulos ficam visíveis. */
+  /** No drawer mobile os rótulos ficam visíveis. */
   showLabels?: boolean;
 }
 

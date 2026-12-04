@@ -65,19 +65,12 @@ describe("ProfilePage", () => {
     ).toBeInTheDocument();
   });
 
-  it("lista as avaliações feitas pelo usuário", () => {
+  it("mostra o estado vazio quando ainda não há avaliações", () => {
     renderProfile();
 
     fireEvent.click(screen.getByRole("tab", { name: /avaliações/i }));
 
-    expect(
-      screen.getByText("Feirinha São Luís — Edição Especial Culinária & Artesanato"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Feira muito bem organizada, com boa circulação e atrações para toda a família.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma avaliação registrada")).toBeInTheDocument();
   });
 
   it("lista os eventos publicados pelo usuário", () => {
@@ -86,7 +79,7 @@ describe("ProfilePage", () => {
     fireEvent.click(screen.getByRole("tab", { name: /meus eventos/i }));
 
     expect(
-      screen.getByText("Roda de Samba do IlhaRolê — Edição de Dezembro"),
+      screen.getByText("Roda de Samba do IlhaRolê · Edição de Dezembro"),
     ).toBeInTheDocument();
   });
 

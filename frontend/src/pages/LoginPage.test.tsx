@@ -48,21 +48,20 @@ describe("LoginPage", () => {
     expect(onLogin).toHaveBeenCalledWith(authResult);
   });
 
-  it("preenche a conta de demonstração", () => {
-    render(<LoginPage onLogin={vi.fn()} />);
+  it("entra direto com a conta de demonstração em um clique", () => {
+    const onLogin = vi.fn();
+    render(<LoginPage onLogin={onLogin} />);
 
     fireEvent.click(
-      screen.getByRole("button", { name: /usar conta de demonstração/i }),
+      screen.getByRole("button", { name: /entrar com conta de demonstração/i }),
     );
 
-    expect(
-      screen.getByLabelText("E-mail cadastrado", {
-        selector: "input#login-email",
+    expect(onLogin).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: "demo",
+        profile: expect.objectContaining({ email: "produtor@example.com" }),
       }),
-    ).toHaveValue("produtor@example.com");
-    expect(
-      screen.getByLabelText("Senha", { selector: "input#login-password" }),
-    ).toHaveValue("demo1234");
+    );
   });
 
   it("cadastra produtor cultural pela API", async () => {
@@ -70,6 +69,7 @@ describe("LoginPage", () => {
     const onLogin = vi.fn();
 
     render(<LoginPage onLogin={onLogin} />);
+    fireEvent.click(screen.getByRole("tab", { name: /criar conta/i }));
     fireEvent.change(screen.getByLabelText("Nome completo"), {
       target: { value: "Produtora Teste" },
     });

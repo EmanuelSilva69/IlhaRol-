@@ -11,7 +11,7 @@ interface ErrorBoundaryState {
 
 /**
  * Evita a tela branca quando uma exceção de runtime escapa da árvore React.
- * O usuário recebe uma saída clara e um botão para recarregar o protótipo.
+ * O usuário recebe uma saída clara e um botão para recarregar o site.
  */
 export class ErrorBoundary extends Component<
   ErrorBoundaryProps,
@@ -30,20 +30,20 @@ export class ErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <main className="flex min-h-screen items-center justify-center bg-white p-6 text-black">
-          <section className="w-full max-w-xl border-2 border-black bg-amber-50 p-6">
+        <main className="flex min-h-screen items-center justify-center bg-[var(--bg-elev)] p-6 text-[var(--ink)]">
+          <section className="w-full max-w-xl border-2 border-[var(--line)] bg-[var(--bg-elev)] p-6">
             <p className="text-xs font-black uppercase tracking-widest text-red-900">
               Erro inesperado na interface
             </p>
             <h1 className="mt-2 text-2xl font-black uppercase">
               O IlhaRolê não conseguiu renderizar esta tela
             </h1>
-            <p className="mt-2 text-xs text-neutral-700">
-              A API pode estar indisponível ou ocorreu uma falha de runtime.
-              Recarregue a página para tentar novamente.
+            <p className="mt-2 text-xs text-[var(--muted)]">
+              Algo inesperado aconteceu ao montar esta tela. Recarregue a página
+              para tentar de novo.
             </p>
-            {this.state.message && (
-              <pre className="mt-3 overflow-auto border border-black bg-white p-2 text-[11px]">
+            {import.meta.env.DEV && this.state.message && (
+              <pre className="mt-3 overflow-auto border border-[var(--line)] bg-[var(--bg-elev)] p-2 text-[11px]">
                 {this.state.message}
               </pre>
             )}
@@ -51,13 +51,13 @@ export class ErrorBoundary extends Component<
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-black uppercase text-white"
+                className="cursor-pointer border-2 border-[var(--line)] bg-[var(--ink)] px-4 py-2 text-xs font-black uppercase text-[var(--bg)]"
               >
                 Recarregar site
               </button>
               <a
-                href="#/feed"
-                className="border-2 border-black bg-white px-4 py-2 text-xs font-black uppercase"
+                href="/feed"
+                className="border-2 border-[var(--line)] bg-[var(--bg-elev)] px-4 py-2 text-xs font-black uppercase"
               >
                 Voltar ao feed
               </a>

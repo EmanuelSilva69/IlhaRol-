@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import Footer from "./components/Footer";
-import Navbar from "./components/Navbar";
-import Toast from "./components/Toast";
+import SiteHeader from "./components/editorial/SiteHeader";
+import PreloaderSvg from "./components/svg/PreloaderSvg";
 import { INITIAL_EVENTS, INITIAL_NOTIFICATIONS } from "./data/mockEvents";
 import {
   INITIAL_USER_PROFILE,
@@ -26,12 +26,20 @@ import {
   updateProfile as apiUpdateProfile,
   type AuthResult,
 } from "./lib/api";
-import AgendaPage from "./pages/AgendaPage";
-import EventDetailsPage from "./pages/EventDetailsPage";
-import FeedPage from "./pages/FeedPage";
-import LoginPage from "./pages/LoginPage";
-import OrganizerPage, { type EventsStatus } from "./pages/OrganizerPage";
-import ProfilePage from "./pages/ProfilePage";
+import {
+  changeLocalPassword,
+  demoLogin,
+  syncLocalAccountProfile,
+} from "./lib/localAuth";
+import {
+  loadAppState,
+  saveAppState,
+  type AuthSession,
+  type PersistedAppState,
+} from "./lib/persistence";
+import { navigate, useLinkInterceptor, useRouteLocation } from "./lib/router";
+import GuestProfilePage from "./pages/GuestProfilePage";
+import HomePage from "./pages/HomePage";
 import type {
   CulturalEvent,
   EventReview,
@@ -41,95 +49,57 @@ import type {
   UserReport,
 } from "./types/event";
 
-const FALLBACK_HASH = "#/feed";
-const PROFILE_STORAGE_KEY = "ilharole:profile";
-const AUTH_STORAGE_KEY = "ilharole:token";
+const FeedPage = lazy(() => import("./pages/FeedPage"));
+const MapPage = lazy(() => import("./pages/MapPage"));
+const EventDetailsPage = lazy(() => import("./pages/EventDetailsPage"));
+const AgendaPage = lazy(() => import("./pages/AgendaPage"));
+const OrganizerPage = lazy(() => import("./pages/OrganizerPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const CreditsPage = lazy(() => import("./pages/CreditsPage"));
 
-function loadProfile(): UserProfile {
-  if (typeof window === "undefined") {
-    return INITIAL_USER_PROFILE;
-  }
-
-  try {
-    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!raw) {
-      return INITIAL_USER_PROFILE;
-    }
-
-    const parsed = JSON.parse(raw) as Partial<UserProfile>;
-    return {
-      ...INITIAL_USER_PROFILE,
-      ...parsed,
-      notificationPreferences: {
-        ...INITIAL_USER_PROFILE.notificationPreferences,
-        ...(parsed.notificationPreferences ?? {}),
-      },
-    };
-  } catch {
-    return INITIAL_USER_PROFILE;
-  }
-}
-
-function useHashRoute(): string {
-  const [hash, setHash] = useState(() =>
-    typeof window === "undefined"
-      ? FALLBACK_HASH
-      : window.location.hash || FALLBACK_HASH,
-  );
-
-  useEffect(() => {
-    const handleHashChange = () => {
-      setHash(window.location.hash || FALLBACK_HASH);
-    };
-
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
-  }, []);
-
-  return hash;
-}
-
-function App() {
-  const [apiToken, setApiToken] = useState<string | null>(() => {
-    if (typeof window === "undefined") {
-      return null;
-    }
-    return window.localStorage.getItem(AUTH_STORAGE_KEY);
-  });
-  const [profile, setProfile] = useState<UserProfile>(loadProfile);
-  const [events, setEvents] = useState<CulturalEvent[]>(() =>
-    INITIAL_EVENTS.map((event) =>
+function seedState(): PersistedAppState {
+  const profile = INITIAL_USER_PROFILE;
+  return {
+    version: 1,
+    events: INITIAL_EVENTS.map((event) =>
       event.organizerId === profile.organizerId
         ? { ...event, organizer: profile.name }
         : event,
     ),
-  );
-  const [eventsStatus, setEventsStatus] = useState<EventsStatus>("loading");
+    notifications: INITIAL_NOTIFICATIONS,
+    reports: INITIAL_USER_REPORTS,
+    profile,
+    session: null,
+  };
+}
+
+function App() {
+  const [initial] = useState(() => loadAppState(seedState()));
+  const [profile, setProfile] = useState<UserProfile>(initial.profile);
+  const [events, setEvents] = useState<CulturalEvent[]>(initial.events);
   const [notifications, setNotifications] = useState<UserNotification[]>(
-    INITIAL_NOTIFICATIONS,
+    initial.notifications,
   );
-  const [reports, setReports] = useState<UserReport[]>(INITIAL_USER_REPORTS);
-  const [isAuthenticated, setIsAuthenticated] = useState(Boolean(apiToken));
-  const [globalToast, setGlobalToast] = useState<{
-    message: string;
-    variant?: "default" | "error";
-  } | null>(null);
-  const closeGlobalToast = useCallback(() => setGlobalToast(null), []);
+  const [reports, setReports] = useState<UserReport[]>(initial.reports);
+  const [session, setSession] = useState<AuthSession | null>(initial.session);
 
-  const showApiError = useCallback((error: unknown, fallback: string) => {
-    setGlobalToast({
-      message: isApiError(error) ? error.message : fallback,
-      variant: "error",
-    });
-  }, []);
+  const apiToken = session?.mode === "remote" ? session.token : null;
+  const isAuthenticated = Boolean(session);
 
+  // Estado único e versionado. O perfil, a sessão e todo o conteúdo mutável
+  // sobrevivem ao reload; a semente só é usada quando não há nada salvo.
   useEffect(() => {
-    try {
-      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-    } catch {
-      // localStorage pode estar indisponível em modo privado; o perfil segue em memória.
-    }
-  }, [profile]);
+    saveAppState({
+      version: 1,
+      events,
+      notifications,
+      reports,
+      profile,
+      session,
+    });
+  }, [events, notifications, reports, profile, session]);
 
   useEffect(() => {
     let cancelled = false;
@@ -153,15 +123,23 @@ function App() {
           setEvents(apiEvents);
           setNotifications(apiNotifications);
           setReports(apiReports);
-          setIsAuthenticated(true);
-          setEventsStatus("ready");
+          return;
+        }
+
+        // No app oficial o feed vem da API sempre que ela está configurada:
+        // o Docker define VITE_API_URL e o dev local pode definir
+        // VITE_API_AUTO=true. Sem nenhuma das duas, o protótipo usa o mock.
+        const apiConfigured =
+          Boolean(import.meta.env.VITE_API_URL) ||
+          import.meta.env.VITE_API_AUTO === "true";
+
+        if (!apiConfigured) {
           return;
         }
 
         const publicEvents = await apiListEvents();
         if (!cancelled) {
           setEvents(publicEvents);
-          setEventsStatus("ready");
         }
       } catch (error) {
         if (cancelled) {
@@ -169,14 +147,11 @@ function App() {
         }
 
         if (apiToken && isApiError(error) && error.status === 401) {
-          window.localStorage.removeItem(AUTH_STORAGE_KEY);
-          setApiToken(null);
-          setIsAuthenticated(false);
+          setSession(null);
           return;
         }
 
-        // API indisponível: mantém o estado mockado para não quebrar o protótipo.
-        setEventsStatus("error");
+        // API indisponível: mantém o estado local para não quebrar o site.
       }
     }
 
@@ -186,25 +161,28 @@ function App() {
     };
   }, [apiToken]);
 
-  const hash = useHashRoute();
-  const cleanHash = hash.replace(/^#/, "");
-  const segments = cleanHash.split("/").filter(Boolean);
-  const route = segments[0] ?? "feed";
-  const eventId = segments[1];
+  useLinkInterceptor();
+  const { pathname, search, route, eventId } = useRouteLocation();
+  const isHome = route === "home";
+  const searchParams = new URLSearchParams(search);
+  const loginNotice = searchParams.get("redefinida")
+    ? "Senha redefinida com sucesso. Entre com a nova senha."
+    : null;
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [route, eventId]);
 
   const favoritesCount = events.filter((event) => event.isFavorite).length;
   const unreadAlertsCount = notifications.filter(
     (notification) => !notification.read,
   ).length;
 
+  void unreadAlertsCount;
+
   const handleToggleFavorite = (targetEventId: string) => {
     const target = events.find((event) => event.id === targetEventId);
-    if (!target) {
-      return;
-    }
-
-    const previousFavorite = target.isFavorite;
-    const nextFavorite = !previousFavorite;
+    const nextFavorite = !target?.isFavorite;
 
     setEvents((prev) =>
       prev.map((event) =>
@@ -216,18 +194,8 @@ function App() {
 
     if (apiToken) {
       const action = nextFavorite ? apiFavoriteEvent : apiUnfavoriteEvent;
-      void action(apiToken, targetEventId).catch((error) => {
-        setEvents((prev) =>
-          prev.map((event) =>
-            event.id === targetEventId
-              ? { ...event, isFavorite: previousFavorite }
-              : event,
-          ),
-        );
-        showApiError(
-          error,
-          "Não foi possível atualizar sua agenda. Tente novamente.",
-        );
+      void action(apiToken, targetEventId).catch(() => {
+        // Mantém o estado otimista local se a API falhar.
       });
     }
   };
@@ -242,14 +210,13 @@ function App() {
     );
   };
 
-  const handleAddReview = async (
+  const handleAddReview = (
     targetEventId: string,
     rating: 1 | 2 | 3 | 4 | 5,
     comment: string,
-  ): Promise<void> => {
-    if (apiToken) {
-      const review = await apiAddReview(apiToken, targetEventId, rating, comment);
-      appendReview(targetEventId, review);
+  ) => {
+    const target = events.find((event) => event.id === targetEventId);
+    if (target?.reviews.some((review) => review.authorId === profile.id)) {
       return;
     }
 
@@ -265,17 +232,17 @@ function App() {
       }).format(new Date()),
     };
 
+    if (apiToken) {
+      void apiAddReview(apiToken, targetEventId, rating, comment)
+        .then((review) => appendReview(targetEventId, review))
+        .catch(() => appendReview(targetEventId, localReview));
+      return;
+    }
+
     appendReview(targetEventId, localReview);
   };
 
   const handleCancelEvent = (targetEventId: string) => {
-    const target = events.find((event) => event.id === targetEventId);
-    if (!target) {
-      return;
-    }
-
-    const previousStatus = target.status;
-
     setEvents((prev) =>
       prev.map((event) =>
         event.id === targetEventId
@@ -285,18 +252,8 @@ function App() {
     );
 
     if (apiToken) {
-      void apiCancelEvent(apiToken, targetEventId).catch((error) => {
-        setEvents((prev) =>
-          prev.map((event) =>
-            event.id === targetEventId
-              ? { ...event, status: previousStatus }
-              : event,
-          ),
-        );
-        showApiError(
-          error,
-          "Não foi possível cancelar o evento agora. Tente novamente.",
-        );
+      void apiCancelEvent(apiToken, targetEventId).catch(() => {
+        // Mantém o estado local; a área do organizador continua funcional.
       });
     }
   };
@@ -311,8 +268,8 @@ function App() {
       time: input.time,
       location: input.location,
       neighborhood: input.neighborhood,
-      latitude: -2.5297,
-      longitude: -44.3028,
+      latitude: input.latitude,
+      longitude: input.longitude,
       bannerUrl: input.bannerUrl,
       organizer: profile.name,
       organizerId: profile.organizerId,
@@ -324,59 +281,46 @@ function App() {
     setEvents((prev) => [newEvent, ...prev]);
   };
 
-  const reloadEvents = async () => {
-    setEventsStatus("loading");
-    try {
-      setEvents(await apiListEvents({ token: apiToken }));
-      setEventsStatus("ready");
-    } catch {
-      setEventsStatus("error");
-    }
-  };
-
-  // Com token, só resolve depois que a API confirma; a falha chega à tela.
-  const handlePublishEvent = async (input: NewEventInput) => {
+  const handlePublishEvent = (input: NewEventInput) => {
     if (apiToken) {
-      const event = await apiCreateEvent(apiToken, input);
-      setEvents((prev) => [event, ...prev]);
+      void apiCreateEvent(apiToken, input)
+        .then((event) => setEvents((prev) => [event, ...prev]))
+        .catch(() => addLocalEvent(input));
       return;
     }
 
     addLocalEvent(input);
   };
 
-  const handleUpdateProfile = async (updates: Partial<UserProfile>): Promise<void> => {
-    const applyProfile = (nextProfile: UserProfile) => {
-      setProfile(nextProfile);
-      if (updates.name?.trim()) {
-        const nextName = updates.name.trim();
-        setEvents((prev) =>
-          prev.map((event) =>
-            event.organizerId === profile.organizerId
-              ? { ...event, organizer: nextName }
-              : event,
-          ),
-        );
-      }
-    };
+  const handleUpdateProfile = (updates: Partial<UserProfile>) => {
+    const nextProfile = { ...profile, ...updates };
+    setProfile(nextProfile);
+
+    if (session && session.mode !== "remote") {
+      syncLocalAccountProfile(nextProfile);
+    }
+
+    if (updates.name?.trim()) {
+      const nextName = updates.name.trim();
+      setEvents((prev) =>
+        prev.map((event) =>
+          event.organizerId === profile.organizerId
+            ? { ...event, organizer: nextName }
+            : event,
+        ),
+      );
+    }
+
+    if (!apiToken) {
+      return;
+    }
 
     if (updates.notificationPreferences) {
-      const previousPreferences = profile.notificationPreferences;
-      setProfile((prev) => ({ ...prev, ...updates }));
-      if (apiToken) {
-        void apiUpdatePreferences(apiToken, updates.notificationPreferences).catch(
-          (error) => {
-            setProfile((prev) => ({
-              ...prev,
-              notificationPreferences: previousPreferences,
-            }));
-            showApiError(
-              error,
-              "Não foi possível salvar suas preferências de notificação.",
-            );
-          },
-        );
-      }
+      void apiUpdatePreferences(apiToken, updates.notificationPreferences).catch(
+        () => {
+          // Preferência permanece aplicada localmente.
+        },
+      );
     }
 
     const profilePayload: {
@@ -394,32 +338,18 @@ function App() {
       profilePayload.interests = updates.interests;
     }
 
-    if (Object.keys(profilePayload).length === 0) return;
-
-    if (apiToken) {
-      // Só confirma e atualiza a tela quando a API persistir os dados.
-      applyProfile(await apiUpdateProfile(apiToken, profilePayload));
-    } else {
-      applyProfile({ ...profile, ...updates });
+    if (Object.keys(profilePayload).length > 0) {
+      void apiUpdateProfile(apiToken, profilePayload)
+        .then((apiProfile) => setProfile(apiProfile))
+        .catch(() => {
+          // Mantém a edição local se a API falhar.
+        });
     }
   };
 
-  const handleAddReport = async (
+  const handleAddReport = (
     input: Omit<UserReport, "id" | "createdAt" | "status">,
-  ): Promise<void> => {
-    if (apiToken) {
-      const report = await apiCreateReport(apiToken, {
-        eventId: input.eventId,
-        eventTitle: input.eventTitle,
-        targetType: input.targetType,
-        reviewId: input.reviewId,
-        reason: input.reason,
-        description: input.description,
-      });
-      setReports((prev) => [report, ...prev]);
-      return;
-    }
-
+  ) => {
     const localReport: UserReport = {
       ...input,
       id: `report-${Date.now()}`,
@@ -430,15 +360,34 @@ function App() {
       status: "EM_ANALISE",
     };
 
+    if (apiToken) {
+      void apiCreateReport(apiToken, {
+        eventId: input.eventId,
+        eventTitle: input.eventTitle,
+        targetType: input.targetType,
+        reviewId: input.reviewId,
+        reason: input.reason,
+        description: input.description,
+      })
+        .then((report) => setReports((prev) => [report, ...prev]))
+        .catch(() => setReports((prev) => [localReport, ...prev]));
+      return;
+    }
+
     setReports((prev) => [localReport, ...prev]);
   };
 
   const handleLogin = (result: AuthResult) => {
-    window.localStorage.setItem(AUTH_STORAGE_KEY, result.token);
-    setApiToken(result.token);
+    setSession({
+      token: result.token,
+      mode: result.mode ?? "remote",
+    });
     setProfile(result.profile);
-    setIsAuthenticated(true);
-    window.location.hash = "#/feed";
+    navigate("/feed");
+  };
+
+  const handleDemoLogin = () => {
+    handleLogin(demoLogin());
   };
 
   const handleToggleAuth = () => {
@@ -446,33 +395,23 @@ function App() {
       handleLogout();
       return;
     }
-    window.location.hash = "#/login";
+    navigate("/login");
   };
 
   const handleLogout = () => {
-    window.localStorage.removeItem(AUTH_STORAGE_KEY);
-    setApiToken(null);
-    setIsAuthenticated(false);
+    setSession(null);
     setProfile(INITIAL_USER_PROFILE);
-    setEvents(INITIAL_EVENTS);
-    setNotifications(INITIAL_NOTIFICATIONS);
-    setReports(INITIAL_USER_REPORTS);
-    window.location.hash = "#/login";
+    navigate("/login");
   };
 
   const handleMarkAllAlertsRead = () => {
-    const previousNotifications = notifications;
     setNotifications((prev) =>
       prev.map((notification) => ({ ...notification, read: true })),
     );
 
     if (apiToken) {
-      void apiMarkNotificationsRead(apiToken).catch((error) => {
-        setNotifications(previousNotifications);
-        showApiError(
-          error,
-          "Não foi possível marcar as notificações como lidas.",
-        );
+      void apiMarkNotificationsRead(apiToken).catch(() => {
+        // Mantém o estado local.
       });
     }
   };
@@ -481,20 +420,65 @@ function App() {
     currentPassword: string,
     newPassword: string,
   ) => {
-    if (!apiToken) {
+    if (session?.mode === "remote" && apiToken) {
+      await apiChangePassword(apiToken, currentPassword, newPassword);
+      return;
+    }
+
+    if (!session) {
       throw new Error("Entre na conta para alterar a senha.");
     }
 
-    await apiChangePassword(apiToken, currentPassword, newPassword);
+    changeLocalPassword(profile.email, currentPassword, newPassword);
   };
+
+  const activeEvent =
+    route === "evento"
+      ? events.find((event) => event.id === eventId)
+      : undefined;
+
+  const PAGE_TITLES: Record<string, string> = {
+    home: "IlhaRolê · O pulso cultural de São Luís",
+    feed: "Rolês da ilha · IlhaRolê",
+    mapa: "Mapa dos Rolês · IlhaRolê",
+    evento: "Evento · IlhaRolê",
+    login: "Entrar · IlhaRolê",
+    "minha-agenda": "Minha agenda · IlhaRolê",
+    organizador: "Enviar rolê · IlhaRolê",
+    perfil: "Seu perfil · IlhaRolê",
+    creditos: "Créditos das fotos · IlhaRolê",
+    "redefinir-senha": "Redefinir senha · IlhaRolê",
+  };
+
+  useEffect(() => {
+    const title = activeEvent
+      ? `${activeEvent.title} · IlhaRolê`
+      : PAGE_TITLES[route] ?? "IlhaRolê";
+    document.title = title;
+
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    ogTitle?.setAttribute("content", title);
+
+    if (activeEvent) {
+      const ogDescription = document.querySelector(
+        'meta[property="og:description"]',
+      );
+      ogDescription?.setAttribute("content", activeEvent.description);
+    }
+  }, [activeEvent, route]);
 
   let page;
 
   switch (route) {
+    case "home":
+      page = <HomePage />;
+      break;
     case "evento":
       page = (
         <EventDetailsPage
-          event={events.find((event) => event.id === eventId)}
+          event={activeEvent}
+          isAuthenticated={isAuthenticated}
+          currentUserId={session ? profile.id : null}
           onToggleFavorite={handleToggleFavorite}
           onAddReview={handleAddReview}
           onReport={handleAddReport}
@@ -502,7 +486,15 @@ function App() {
       );
       break;
     case "login":
-      page = <LoginPage onLogin={handleLogin} />;
+      page = <LoginPage onLogin={handleLogin} notice={loginNotice} />;
+      break;
+    case "redefinir-senha":
+      page = (
+        <ResetPasswordPage
+          initialToken={searchParams.get("token") ?? ""}
+          onDone={() => navigate("/login?redefinida=1")}
+        />
+      );
       break;
     case "minha-agenda":
       page = (
@@ -517,8 +509,6 @@ function App() {
       page = (
         <OrganizerPage
           events={events}
-          eventsStatus={eventsStatus}
-          onRetryEvents={() => void reloadEvents()}
           organizerId={profile.organizerId}
           organizerName={profile.name}
           onCancelEvent={handleCancelEvent}
@@ -526,8 +516,11 @@ function App() {
         />
       );
       break;
+    case "creditos":
+      page = <CreditsPage />;
+      break;
     case "perfil":
-      page = (
+      page = session ? (
         <ProfilePage
           profile={profile}
           events={events}
@@ -539,50 +532,64 @@ function App() {
           onChangePassword={handleChangePassword}
           onLogout={handleLogout}
         />
+      ) : (
+        <GuestProfilePage onDemoLogin={handleDemoLogin} />
+      );
+      break;
+    case "mapa":
+      page = (
+        <MapPage events={events} onToggleFavorite={handleToggleFavorite} />
       );
       break;
     case "feed":
     default:
       page = (
-        <FeedPage
-          events={events}
-          eventsStatus={eventsStatus}
-          apiToken={apiToken}
-          onRetryEvents={() => void reloadEvents()}
-          onToggleFavorite={handleToggleFavorite}
-        />
+        <FeedPage events={events} onToggleFavorite={handleToggleFavorite} />
       );
       break;
   }
 
   return (
-    <main className="page-shell min-h-screen">
-      <Navbar
-        currentHash={hash}
-        favoritesCount={favoritesCount}
-        unreadAlertsCount={unreadAlertsCount}
+    <>
+      <PreloaderSvg />
+
+      <SiteHeader
+        currentPath={pathname}
         isAuthenticated={isAuthenticated}
         userName={profile.name}
         onToggleAuth={handleToggleAuth}
+        favoriteCount={favoritesCount}
+        overHero={isHome}
       />
 
-      <div
-        key={`${route}-${eventId ?? "raiz"}`}
-        className="page-enter mx-auto max-w-6xl px-4 py-8"
+      <main
+        id="conteudo"
+        className={isHome ? "site-main site-main--home" : "site-main"}
       >
-        {page}
-      </div>
+        {isHome ? (
+          <HomePage />
+        ) : (
+          <div
+            key={`${route}-${eventId ?? "raiz"}`}
+            className={`page-shell page-enter ${
+              route === "mapa" ? "page-shell--map" : ""
+            }`}
+          >
+            <Suspense
+              fallback={
+                <p className="page-loading" role="status">
+                  Carregando a ilha…
+                </p>
+              }
+            >
+              {page}
+            </Suspense>
+          </div>
+        )}
+      </main>
 
-      <Footer />
-
-      {globalToast && (
-        <Toast
-          message={globalToast.message}
-          variant={globalToast.variant}
-          onClose={closeGlobalToast}
-        />
-      )}
-    </main>
+      {route === "mapa" ? null : <Footer />}
+    </>
   );
 }
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
+  MAP_THEME_OPTIONS,
   normalizeCategory,
   resolveTheme,
   tileConfigFor,
@@ -35,24 +36,24 @@ describe("resolveTheme", () => {
     expect(resolveTheme()).toBe("light");
     expect(resolveTheme("dark")).toBe("dark");
     expect(resolveTheme("thematic")).toBe("thematic");
+    expect(resolveTheme("sepia")).toBe("sepia");
+    expect(resolveTheme("azulejo")).toBe("azulejo");
   });
 });
 
 describe("tileConfigFor", () => {
-  it("mapeia cada tema para um provedor gratuito com atribuição", () => {
-    expect(tileConfigFor("light").url).toContain("light_all");
+  it("usa os basemaps raster do CARTO em todos os temas", () => {
+    for (const option of MAP_THEME_OPTIONS) {
+      const config = tileConfigFor(option.value);
+      expect(config.url).toContain("basemaps.cartocdn.com");
+      expect(config.attribution).toContain("OpenStreetMap");
+      expect(config.attribution).toContain("CARTO");
+    }
+    expect(tileConfigFor("light").url).toContain("rastertiles/voyager");
     expect(tileConfigFor("dark").url).toContain("dark_all");
     expect(tileConfigFor("thematic").url).toContain("light_all");
-    expect(tileConfigFor("light").attribution).toContain("OpenStreetMap");
-    expect(tileConfigFor("light").attribution).toContain("CARTO");
-  });
-
-  it("adiciona a chave da CARTO quando informada", () => {
-    expect(tileConfigFor("light", "test-key").url).toContain("key=test-key");
-  });
-
-  it("não adiciona chave quando ela está vazia", () => {
-    expect(tileConfigFor("light", "").url).not.toContain("key=");
+    expect(tileConfigFor("sepia").url).toContain("rastertiles/voyager");
+    expect(tileConfigFor("azulejo").url).toContain("light_all");
   });
 });
 

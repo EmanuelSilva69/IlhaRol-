@@ -3,8 +3,8 @@
   min-height: 420px;
   height: 50vh;
   overflow: hidden;
-  border: 1px solid #000000;
-  background: #e5e5e5;
+  border: 1px solid var(--line, #000000);
+  background: var(--bg-soft, #e5e5e5);
 }
 
 .event-map.leaflet-container {
@@ -12,11 +12,21 @@
 }
 
 .event-map[data-theme="dark"] {
-  background: #0f172a;
+  background: #14100d;
 }
 
+/* O tema escuro usa o basemap nativo do CARTO; nenhum filtro pesado no
+   tile pane. O tema temático mantém o filtro suave e opcional. */
 .event-map[data-theme="thematic"] .leaflet-tile-pane {
-  filter: hue-rotate(200deg) saturate(1.35) contrast(1.05);
+  filter: sepia(0.2) saturate(1.06) contrast(1.02);
+}
+
+.event-map[data-theme="sepia"] .leaflet-tile-pane {
+  filter: sepia(0.34) saturate(1.16) contrast(1.02);
+}
+
+.event-map[data-theme="azulejo"] .leaflet-tile-pane {
+  filter: hue-rotate(155deg) saturate(1.2) contrast(1.04) brightness(0.98);
 }
 
 .event-marker {
@@ -65,7 +75,7 @@
 }
 
 .event-marker:focus-visible {
-  outline: 2px solid #000000;
+  outline: 2px solid var(--accent, #000000);
   outline-offset: 3px;
 }
 
@@ -92,4 +102,112 @@
 
 .event-map .leaflet-control-attribution {
   font-size: 10px;
+}
+
+/* Pino ativo: ondas concêntricas (radar) desenhadas em CSS puro, só
+   transform/opacity, sem custo quando nenhum pino está ativo. */
+.event-marker-inner {
+  position: relative;
+}
+
+.event-marker.is-highlighted .event-marker-inner::before,
+.event-marker.is-highlighted .event-marker-inner::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border: 1.5px solid var(--accent, #a3261b);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: ir-marker-radar 1800ms cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.event-marker.is-highlighted .event-marker-inner::after {
+  animation-delay: 900ms;
+}
+
+@keyframes ir-marker-radar {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.85;
+  }
+  70% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+/* Troca de estilo do mapa: os ladrilhos entram em fade curto. */
+.event-map .leaflet-tile-pane {
+  transition: opacity 260ms var(--ease, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.event-map.is-theme-switching .leaflet-tile-pane {
+  animation: ir-map-theme-fade 300ms ease-out;
+}
+
+@keyframes ir-map-theme-fade {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-marker.is-highlighted .event-marker-inner::before,
+  .event-marker.is-highlighted .event-marker-inner::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  .event-map.is-theme-switching .leaflet-tile-pane {
+    animation: none;
+  }
+
+  .event-map .leaflet-tile-pane {
+    transition: none;
+  }
+}
+
+/* Posição do usuário ("Perto de mim") ------------------------------ */
+
+.user-location-marker {
+  background: transparent;
+  border: 0;
+}
+
+.user-location-marker__dot {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 1px;
+  border: 3px solid var(--bg, #f2e8d4);
+  border-radius: 50%;
+  background: var(--accent, #a3261b);
+  box-shadow: 0 0 0 1px var(--ink, #17110d);
+}
+
+.user-location-marker__dot::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border: 2px solid color-mix(in srgb, var(--accent, #a3261b) 65%, transparent);
+  border-radius: 50%;
+  animation: ir-user-radar 2s ease-out infinite;
+}
+
+@keyframes ir-user-radar {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  70% { transform: scale(1.25); opacity: 0; }
+  100% { transform: scale(1.25); opacity: 0; }
 }

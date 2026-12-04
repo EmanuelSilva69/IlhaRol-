@@ -5,18 +5,22 @@ Cordel**: papel, tinta preta e vermelho de cordel.
 
 ## Estado do protótipo
 
-O front-end é um protótipo navegável com seis telas principais: feed/mapa, detalhes do evento, login/cadastro, minha agenda, área do organizador e perfil. Quando a API está disponível, feed, autenticação, perfil, favoritos, avaliações e denúncias são persistidos no PostgreSQL; se ela estiver indisponível, os dados mockados de `src/data/` mantêm o protótipo funcionando.
+O front-end é o produto completo do IlhaRolê: home editorial, feed com filtros e mapa, mapa em tela cheia, ficha do evento com avaliações e denúncia, login/cadastro, redefinição de senha, minha agenda, área do organizador, perfil com sete abas, perfil público de visitante e créditos das fotos. Quando a API está disponível, feed, autenticação, perfil, favoritos, avaliações e denúncias são persistidos no PostgreSQL; se ela estiver indisponível, o estado local de `src/data/` e `src/lib/localAuth.ts` mantém o protótipo funcionando.
 
-A tela de perfil funciona como uma central do usuário: dados pessoais, interesses culturais, preferências de alerta, agenda, avaliações, eventos publicados, denúncias e segurança. O perfil é persistido no `localStorage`; favoritos, avaliações e denúncias vivem em memória no protótipo.
+A tela de perfil funciona como uma central do usuário: dados pessoais, interesses culturais, preferências de alerta, agenda, avaliações, eventos publicados, denúncias e segurança. O estado do protótipo é persistido em `localStorage` por `src/lib/persistence.ts`.
 
 ## Identidade visual — Cordel
 
-A camada visual fica em dois arquivos:
+A camada visual fica em `src/styles/`:
 
 | Arquivo | Papel |
 | --- | --- |
-| `src/styles/tokens.css` | Paleta, fontes, raio, sombra e os modos `cordel` e `tinta` |
-| `src/styles/cordel.css` | Base global, cabeçalho, rodapé, tipografia e tradução dos utilitários Tailwind |
+| `tokens.css` | Paleta, fontes, raio, sombra e os modos `cordel` e `tinta` |
+| `editorial.css` e `editorial-v2/3/4.css` | Home editorial, seções e tipografia cinética |
+| `pages.css` | Telas internas (feed, evento, login, agenda, organizador, perfil) |
+| `map-page.css` | Mapa em tela cheia e painel de camadas |
+| `reset-page.css` | Redefinição de senha |
+| `svg.css` | Emblemas, selos e divisores desenhados em SVG |
 
 | Token | Cordel (padrão) | Tinta |
 | --- | --- | --- |
@@ -28,18 +32,20 @@ As fontes são **Anton** (títulos), **Bitter** (texto) e **IBM Plex Mono**
 (micro-labels funcionais). Cantos são retos e as sombras são sólidas, como
 impressão.
 
-O seletor de tema fica no cabeçalho (`src/components/ThemeSwitcher.tsx`), usa
+O seletor de tema fica no cabeçalho (`src/components/editorial/ThemeSwitcher.tsx`), usa
 `src/theme/ThemeContext.tsx` e salva a escolha em `localStorage`
 (`ilharole:site-theme`). O modo escolhido define o tema inicial do mapa. A
 preferência é aplicada antes da primeira pintura pelo script em `index.html`.
 
-Os requisitos de avaliação (TELA/RF/US) não aparecem mais na interface; o
-componente `RfBadge` foi mantido apenas como compatibilidade e não renderiza
-nada.
+Os requisitos de avaliação (TELA/RF/US) não aparecem na interface.
 
-| Feed no desktop | Feed no mobile |
+| Home | Feed |
 | --- | --- |
-| ![Feed Cordel no desktop](docs/feed-desktop.png) | ![Feed Cordel no mobile](docs/feed-mobile.png) |
+| ![Home Cordel no desktop](docs/home-desktop.png) | ![Feed Cordel no desktop](docs/feed-desktop.png) |
+
+| Mapa em tela cheia | Home no mobile |
+| --- | --- |
+| ![Mapa em tela cheia](docs/mapa-desktop.png) | ![Home Cordel no mobile](docs/home-mobile.png) |
 
 ![Feed no modo Tinta](docs/feed-tinta.png)
 
@@ -71,7 +77,23 @@ Acesse http://localhost:5173.
 
 ## Telas e perfil
 
-O roteamento é feito por hash (`#/feed`, `#/evento/:id`, `#/login`, `#/minha-agenda`, `#/organizador`, `#/perfil`). O estado principal fica em `src/App.tsx`.
+O roteamento usa a History API, com caminhos limpos (`src/lib/router.ts`). Links antigos com `#/` são convertidos automaticamente.
+
+| Rota | Conteúdo |
+| --- | --- |
+| `/` ou `/home` | Home editorial: hero, rolês, manifesto, circuitos, cena e portal |
+| `/feed` | Feed com busca, filtros por bairro/categoria/período e mapa lateral |
+| `/mapa` | Mapa em tela cheia com painel de camadas e "perto de mim" |
+| `/evento/:id` | Ficha completa, mapa, compartilhamento, avaliações e denúncia |
+| `/login` | Login, cadastro e pedido de recuperação de senha |
+| `/redefinir-senha` | Definição de nova senha a partir do link do e-mail |
+| `/minha-agenda` | Eventos salvos e avisos |
+| `/organizador` | Publicar e gerenciar eventos |
+| `/perfil` | Central do usuário com sete abas |
+| `/perfil/:id` | Perfil público de outro usuário |
+| `/creditos` | Créditos e licenças das 34 fotos |
+
+O estado principal fica em `src/App.tsx`.
 
 A central de perfil (`src/pages/ProfilePage.tsx`) tem abas acessíveis com `role="tablist"`/`role="tab"`:
 
@@ -83,12 +105,14 @@ A central de perfil (`src/pages/ProfilePage.tsx`) tem abas acessíveis com `role
 - **Denúncias:** registros enviados para moderação.
 - **Segurança:** sessão simulada, alteração de senha e resumo de privacidade.
 
-O perfil usa `src/data/mockUser.ts` como estado inicial e `localStorage` (`ilharole:profile`) para manter as edições entre recarregamentos. Em produção, essas operações devem passar pela API e pelo JWT.
+O protótipo usa `src/data/mockUser.ts` como estado inicial e `src/lib/persistence.ts` para manter eventos, perfil, avisos e denúncias em `localStorage`. Com a API configurada, essas operações passam pela API e pelo JWT.
 
 ## Integração com a API
 
-O cliente HTTP fica em `src/lib/api.ts` e usa `VITE_API_URL` (padrão
-`http://localhost:8000`). Quando a API está disponível:
+O cliente HTTP fica em `src/lib/api.ts` e usa `VITE_API_URL`. O Docker Compose
+define essa variável como `http://localhost:8000`; no `npm run dev` sem `.env`,
+o app usa o estado local. O feed também pode ser carregado da API com
+`VITE_API_AUTO=true`. Quando a API está disponível:
 
 - o feed é carregado de `GET /api/eventos`;
 - login e cadastro usam `/api/auth/login` e `/api/auth/register`;
@@ -104,8 +128,8 @@ mockados de `src/data/`. Conta de demonstração:
 produtor@example.com / demo1234
 ```
 
-O botão “Usar conta de demonstração” na tela de login facilita o teste. Depois
-do login, o feed recarrega com os favoritos reais do usuário.
+O botão “Entrar com conta de demonstração” na tela de login facilita o teste.
+Depois do login, o feed recarrega com os favoritos reais do usuário.
 
 ## EventMap
 
@@ -116,7 +140,7 @@ O componente `src/components/EventMap.tsx` usa Leaflet diretamente e recebe os e
 | Prop | Tipo | Padrão | Descrição |
 | --- | --- | --- | --- |
 | `events` | `MapEvent[]` | `[]` | Eventos a exibir como marcadores |
-| `theme` | `"light" \| "dark" \| "thematic"` | `"light"` | Tema visual do mapa |
+| `theme` | `"light" \| "dark" \| "thematic" \| "sepia" \| "azulejo"` | `"light"` | Tema visual do mapa |
 | `center` | `[number, number]` | `[-2.5307, -44.3068]` | Centro inicial (São Luís) |
 | `zoom` | `number` | `13` | Zoom inicial |
 
@@ -152,11 +176,13 @@ O componente aplica `min-height: 420px` e `height: 50vh` pela classe `.event-map
 
 ### Temas e tiles
 
-- `light`: CARTO Positron.
+- `light`: CARTO Voyager.
 - `dark`: CARTO DarkMatter.
-- `thematic`: CARTO Positron com filtro CSS aplicado somente em `.leaflet-tile-pane`.
+- `thematic`: filtro sépia suave sobre os tiles.
+- `sepia`: filtro sépia mais forte, alinhado ao papel do Cordel.
+- `azulejo`: filtro azul, inspirado nos azulejos do Centro Histórico.
 
-A atribuição ao OpenStreetMap e ao CARTO é exibida pelo controle do Leaflet. Os SVGs dos marcadores e os controles não recebem o filtro do modo temático.
+Os filtros são aplicados somente em `.leaflet-tile-pane`; a atribuição ao OpenStreetMap e ao CARTO é exibida pelo controle do Leaflet e os marcadores não recebem o filtro.
 
 ### Chave da CARTO
 
@@ -200,16 +226,26 @@ O título e a categoria são escapados antes de entrar no HTML e expostos em `ar
 
 ```text
 src/
-├── assets/markers/   # SVGs animados por categoria
-├── components/       # EventMap, Navbar, ThemeSwitcher, Toast e Footer
-├── data/             # eventos, notificações e perfil mockados
-├── lib/              # helpers puros (categorias, temas, marcadores)
-├── pages/            # Feed, Detalhes, Login, Agenda, Organizador e Perfil
-├── styles/           # tokens.css e cordel.css
-├── theme/            # ThemeContext (cordel/tinta + localStorage)
-├── test/             # configuração do Vitest
-├── types/            # tipos de evento, perfil e notificações
-├── App.tsx           # rotas por hash e estado principal
+├── assets/markers/        # SVGs animados por categoria
+├── components/
+│   ├── editorial/         # SiteHeader, Hero, Manifesto, Circuits, Galeria, portal
+│   ├── event/             # ficha, avaliações e modal de denúncia
+│   ├── map/               # painel de camadas e seletor de local
+│   ├── profile/           # abas e blocos da central do usuário
+│   ├── svg/               # emblemas, selos e divisores
+│   ├── typography/        # texto cinético (SplitText, RollingText etc.)
+│   ├── EventMap.tsx       # mapa Leaflet reutilizável
+│   ├── Footer.tsx
+│   └── Toast.tsx
+├── data/                  # eventos e perfil mockados, fotos e créditos
+├── lib/                   # API, roteador, persistência, mapa, marcadores
+├── pages/                 # home, feed, mapa, evento, login, reset, agenda,
+│                          # organizador, perfil, visitante e créditos
+├── styles/                # tokens, editorial, pages, mapa, reset e SVG
+├── theme/                 # ThemeContext (cordel/tinta + localStorage)
+├── test/                  # configuração do Vitest
+├── types/                 # tipos de evento, perfil e notificações
+├── App.tsx                # estado principal e troca de rota
 ├── index.css
 └── main.tsx
 ```

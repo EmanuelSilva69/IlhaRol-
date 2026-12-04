@@ -1,14 +1,59 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
-@import "./styles/cordel.css";
+@import "./styles/editorial.css";
+@import "./styles/legacy.css";
+@import "./styles/editorial-v2.css";
+@import "./styles/svg.css";
+@import "./styles/editorial-v3.css";
+@import "./styles/editorial-v4.css";
+@import "./styles/map-page.css";
+@import "./styles/reset-page.css";
+@import "./styles/pages.css";
 
 * {
   box-sizing: border-box;
 }
 
-/* ---------- Microinterações do protótipo ----------
-   Todas curtas (200-460ms), disparadas por ação do usuário e desligadas
-   quando o sistema pede movimento reduzido (RNF06).                      */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: var(--body);
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 31px,
+    color-mix(in srgb, var(--ink) 3%, transparent) 31px 32px
+  );
+  color: var(--ink);
+  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---------- Microinterações curtas (200-460ms), disparadas por ação
+   do usuário e desligadas quando o sistema pede movimento reduzido.  */
 
 @keyframes ir-pop {
   0% { transform: scale(1) rotate(0); }
@@ -34,12 +79,11 @@
 }
 
 @keyframes ir-ping {
-  0% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.55); }
-  100% { box-shadow: 0 0 0 7px rgba(185, 28, 28, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(163, 38, 27, 0.55); }
+  100% { box-shadow: 0 0 0 7px rgba(163, 38, 27, 0); }
 }
 
 .anim-ping {
-  border-radius: 999px;
   animation: ir-ping 900ms ease-out;
 }
 
@@ -66,12 +110,13 @@
 }
 
 @keyframes ir-fade-scale {
-  from { opacity: 0; transform: scale(0.97); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
 }
 
 .anim-fade-scale {
-  animation: ir-fade-scale 200ms ease-out both;
+  /* Mesmo easing editorial dos modais e do drawer (camada v4). */
+  animation: ir-fade-scale 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes ir-page-enter {
@@ -80,9 +125,8 @@
 }
 
 .page-enter {
-  /* fill-mode "backwards" (e não "both") para que o transform suma ao final
-     da animação: um transform permanente no wrapper quebraria o
-     posicionamento dos elementos position:fixed (o toast). */
+  /* fill-mode "backwards" para que o transform suma ao final da animação:
+     um transform permanente no wrapper quebraria elementos fixed (toast). */
   animation: ir-page-enter 240ms ease-out backwards;
 }
 

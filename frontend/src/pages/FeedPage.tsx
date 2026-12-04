@@ -1,219 +1,126 @@
-import { useEffect, useMemo, useState } from "react";
-import EventMap from "../components/EventMap";
-import { SAO_LUIS_NEIGHBORHOODS } from "../data/mockEvents";
-import { listEvents as apiListEvents } from "../lib/api";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+
+import Reveal from "../components/editorial/Reveal";
+import Photo from "../components/editorial/Photo";
+import MapThemePicker from "../components/MapThemePicker";
+import CultureEmblem, {
+  emblemForCategory,
+} from "../components/svg/CultureEmblems";
+import ScrambleMeta from "../components/typography/ScrambleMeta";
+import { neighborhoodOptions } from "../data/mockEvents";
+import { CATEGORY_OPTIONS, categoryShortLabel } from "../lib/categories";
+import {
+  matchesPeriod,
+  weekendWindowLabel,
+  type EventPeriod,
+} from "../lib/dateFilters";
+import { eventPhoto } from "../lib/eventMedia";
 import { normalizeCategory } from "../lib/map";
-import { categoryLabel } from "../lib/markers";
+import { navigate } from "../lib/router";
+import { usePulse } from "../lib/usePulse";
 import { useSiteTheme } from "../theme/ThemeContext";
 import type { CulturalEvent, MapTheme } from "../types/event";
-import type { EventsStatus } from "./OrganizerPage";
+
+const EventMap = lazy(() => import("../components/EventMap"));
 
 interface FeedPageProps {
   events: CulturalEvent[];
-  eventsStatus?: EventsStatus;
-  apiToken?: string | null;
-  onRetryEvents?: () => void;
   onToggleFavorite: (eventId: string) => void;
 }
 
-const PAGE_SIZE = 20;
-
-const THEMES: Array<{ value: MapTheme; label: string }> = [
-  { value: "light", label: "Claro" },
-  { value: "dark", label: "Escuro" },
-  { value: "thematic", label: "Temático" },
+const CHIPS: Array<{ value: string; label: string }> = [
+  { value: "TODAS", label: "Todas" },
+  ...CATEGORY_OPTIONS.map((option) => ({
+    value: option.value,
+    label: option.short,
+  })),
 ];
 
-export function isCurrentWeekend(isoDate: string, now = new Date()): boolean {
-  const day = now.getDay();
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const daysUntilSaturday = day === 0 ? -1 : 6 - day;
-  const saturday = new Date(start);
-  saturday.setDate(start.getDate() + daysUntilSaturday);
-  const sunday = new Date(saturday);
-  sunday.setDate(saturday.getDate() + 1);
-  const format = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  return isoDate === format(saturday) || isoDate === format(sunday);
+const MONTHS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+const WEEKDAYS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+
+function dateParts(isoDate: string) {
+  const date = new Date(`${isoDate}T12:00:00`);
+  if (Number.isNaN(date.getTime())) {
+    return { day: "--", month: "---", weekday: "---" };
+  }
+  return {
+    day: String(date.getDate()).padStart(2, "0"),
+    month: MONTHS[date.getMonth()],
+    weekday: WEEKDAYS[date.getDay()],
+  };
 }
 
-export function FeedPage({
-  events,
-  eventsStatus,
-  apiToken,
-  onRetryEvents,
-  onToggleFavorite,
-}: FeedPageProps) {
+function prettyDate(isoDate: string) {
+  const date = new Date(`${isoDate}T12:00:00`);
+  if (Number.isNaN(date.getTime())) {
+    return isoDate;
+  }
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "short",
+  })
+    .format(date)
+    .replace(".", "");
+}
+
+export function FeedPage({ events, onToggleFavorite }: FeedPageProps) {
   const { mapTheme } = useSiteTheme();
   const [theme, setTheme] = useState<MapTheme>(mapTheme);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [selectedNeighborhood, setSelectedNeighborhood] = useState("TODOS");
-  const [selectedCategory, setSelectedCategory] = useState("TODAS");
-  const [selectedPeriod, setSelectedPeriod] = useState("TODOS");
-  const [pulsingId, setPulsingId] = useState<string | null>(null);
+  const { pulseId, pulse } = usePulse();
 
+  // O basemap acompanha a skin escolhida no header.
   useEffect(() => {
     setTheme(mapTheme);
   }, [mapTheme]);
 
-  const [apiEvents, setApiEvents] = useState<CulturalEvent[] | null>(null);
-  const [apiLoading, setApiLoading] = useState(false);
-  const [apiLoadingMore, setApiLoadingMore] = useState(false);
-  const [apiFilterError, setApiFilterError] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedNeighborhood, setSelectedNeighborhood] = useState("TODOS");
+  const [selectedCategory, setSelectedCategory] = useState("TODAS");
+  const [selectedPeriod, setSelectedPeriod] = useState<EventPeriod>("TODOS");
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [mobileView, setMobileView] = useState<"lista" | "mapa">("lista");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [searchQuery]);
+  // Bairros vêm dos eventos carregados: um bairro novo entra no filtro sem
+  // edição manual, e o select nunca oferece uma opção que retorna vazio.
+  const neighborhoods = useMemo(() => neighborhoodOptions(events), [events]);
 
-  const useServerFeed = eventsStatus === "ready";
+  const activeFilterCount = [
+    selectedNeighborhood !== "TODOS",
+    selectedCategory !== "TODAS",
+    selectedPeriod !== "TODOS",
+  ].filter(Boolean).length;
 
-  useEffect(() => {
-    if (!useServerFeed) {
-      setApiEvents(null);
-      setApiFilterError(false);
-      setHasMore(false);
-      return;
-    }
+  const filteredEvents = useMemo(() => {
+    return events.filter((event) => {
+      const matchesQuery =
+        !searchQuery.trim() ||
+        event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        event.description.toLowerCase().includes(searchQuery.toLowerCase());
 
-    let cancelled = false;
-    setApiLoading(true);
-    setApiFilterError(false);
+      const matchesNeighborhood =
+        selectedNeighborhood === "TODOS" ||
+        event.neighborhood === selectedNeighborhood;
 
-    void apiListEvents({
-      q: debouncedQuery.trim() || undefined,
-      bairro: selectedNeighborhood !== "TODOS" ? selectedNeighborhood : undefined,
-      categoria: selectedCategory !== "TODAS" ? selectedCategory : undefined,
-      periodo: selectedPeriod !== "TODOS" ? selectedPeriod : undefined,
-      limit: PAGE_SIZE,
-      offset: 0,
-      token: apiToken,
-    })
-      .then((result) => {
-        if (cancelled) return;
-        setApiEvents(result);
-        setHasMore(result.length === PAGE_SIZE);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setApiFilterError(true);
-      })
-      .finally(() => {
-        if (!cancelled) setApiLoading(false);
-      });
+      const matchesCategory =
+        selectedCategory === "TODAS" ||
+        normalizeCategory(event.category) === selectedCategory;
 
-    return () => {
-      cancelled = true;
-    };
+      return (
+        matchesQuery &&
+        matchesNeighborhood &&
+        matchesCategory &&
+        matchesPeriod(event, selectedPeriod)
+      );
+    });
   }, [
-    useServerFeed,
-    debouncedQuery,
+    events,
+    searchQuery,
     selectedNeighborhood,
     selectedCategory,
     selectedPeriod,
-    apiToken,
   ]);
-
-  const handleLoadMore = () => {
-    if (!useServerFeed || apiLoadingMore || !hasMore || !apiEvents) {
-      return;
-    }
-
-    setApiLoadingMore(true);
-    setApiFilterError(false);
-
-    void apiListEvents({
-      q: debouncedQuery.trim() || undefined,
-      bairro: selectedNeighborhood !== "TODOS" ? selectedNeighborhood : undefined,
-      categoria: selectedCategory !== "TODAS" ? selectedCategory : undefined,
-      periodo: selectedPeriod !== "TODOS" ? selectedPeriod : undefined,
-      limit: PAGE_SIZE,
-      offset: apiEvents.length,
-      token: apiToken,
-    })
-      .then((nextBatch) => {
-        setApiEvents((prev) => {
-          const existing = prev ?? [];
-          const existingIds = new Set(existing.map((e) => e.id));
-          const uniqueNext = nextBatch.filter((e) => !existingIds.has(e.id));
-          return [...existing, ...uniqueNext];
-        });
-        setHasMore(nextBatch.length === PAGE_SIZE);
-      })
-      .catch(() => {
-        setApiFilterError(true);
-      })
-      .finally(() => {
-        setApiLoadingMore(false);
-      });
-  };
-
-  const eventsById = useMemo(
-    () => new Map(events.map((event) => [event.id, event])),
-    [events],
-  );
-
-  const clientFilteredEvents = useMemo(
-    () =>
-      events.filter((event) => {
-        const matchesQuery =
-          !searchQuery.trim() ||
-          event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          event.description.toLowerCase().includes(searchQuery.toLowerCase());
-
-        const matchesNeighborhood =
-          selectedNeighborhood === "TODOS" ||
-          event.neighborhood === selectedNeighborhood;
-
-        const matchesCategory =
-          selectedCategory === "TODAS" ||
-          normalizeCategory(event.category) === selectedCategory;
-
-        const matchesPeriod =
-          selectedPeriod === "TODOS" ||
-          (selectedPeriod === "FIM_DE_SEMANA" && isCurrentWeekend(event.date)) ||
-          (selectedPeriod === "PASSADOS" && event.status === "REALIZADO");
-
-        return (
-          matchesQuery &&
-          matchesNeighborhood &&
-          matchesCategory &&
-          matchesPeriod
-        );
-      }),
-    [
-      events,
-      searchQuery,
-      selectedNeighborhood,
-      selectedCategory,
-      selectedPeriod,
-    ],
-  );
-
-  const filteredEvents = useMemo(() => {
-    if (useServerFeed && apiEvents && !apiFilterError) {
-      return apiEvents.map((event) => {
-        const synced = eventsById.get(event.id);
-        return synced
-          ? { ...event, isFavorite: synced.isFavorite, status: synced.status }
-          : event;
-      });
-    }
-    return clientFilteredEvents;
-  }, [
-    useServerFeed,
-    apiEvents,
-    apiFilterError,
-    eventsById,
-    clientFilteredEvents,
-  ]);
-
-  const isLoadingFeed =
-    eventsStatus === "loading" || (useServerFeed && apiLoading && !apiEvents);
 
   const handleResetFilters = () => {
     setSearchQuery("");
@@ -222,352 +129,361 @@ export function FeedPage({
     setSelectedPeriod("TODOS");
   };
 
+  const handleFavorite = (eventId: string) => {
+    pulse(eventId);
+    onToggleFavorite(eventId);
+  };
+
+  const openFromMap = (eventId: string) => {
+    navigate(`/evento/${eventId}`);
+  };
+
   return (
-    <div className="space-y-6">
-      {eventsStatus === "error" && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 border-2 border-black bg-amber-100 p-4 text-xs"
-        >
-          <div>
-            <p className="font-black uppercase text-black">
-              Sem conexão com a API
-            </p>
-            <p className="mt-0.5 text-neutral-800">
-              Exibindo os eventos de exemplo enquanto a conexão não é
-              restabelecida.
-            </p>
-          </div>
-          {onRetryEvents && (
-            <button
-              type="button"
-              onClick={onRetryEvents}
-              className="cursor-pointer border-2 border-black bg-white px-3 py-1.5 text-xs font-black uppercase text-black hover:bg-neutral-100"
-            >
-              Tentar novamente
-            </button>
-          )}
+    <div className="feed-page">
+      <header className="feed-head">
+        <div>
+          <p className="eyebrow">Agenda cultural · São Luís</p>
+          <h1 className="feed-title">Rolês da ilha</h1>
         </div>
-      )}
+        <p className="feed-lede">
+          Filtre por bairro, categoria ou data. Passe o mouse em um card para
+          acender o pino no mapa.
+        </p>
+      </header>
 
-      {apiFilterError && (
-        <div
-          role="alert"
-          className="border-2 border-black bg-red-100 p-3 text-xs font-bold text-red-950"
-        >
-          Não foi possível consultar os filtros na API agora. Exibindo os
-          resultados locais disponíveis.
+      <div className="feed-bar" role="search" aria-label="Filtros do feed">
+        <div className="feed-bar__search">
+          <label className="sr-only" htmlFor="filter-search">
+            Busca por palavra-chave
+          </label>
+          <input
+            id="filter-search"
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Ex.: Samba, Tambor, Teatro..."
+          />
         </div>
-      )}
 
-      <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        <aside
-          aria-label="Filtros de busca de eventos"
-          className="border-2 border-black bg-white p-4 self-start"
+        <label className="sr-only" htmlFor="filter-neighborhood">
+          Bairro de São Luís
+        </label>
+        <select
+          id="filter-neighborhood"
+          value={selectedNeighborhood}
+          onChange={(event) => setSelectedNeighborhood(event.target.value)}
+          className="feed-select feed-select--bar"
         >
-          <div className="flex items-center justify-between border-b border-black pb-2">
-            <h3 className="text-xs font-black uppercase tracking-widest">
-              Filtros combinados
-            </h3>
+          <option value="TODOS">Todos os bairros</option>
+          {neighborhoods.map((bairro) => (
+            <option key={bairro} value={bairro}>
+              {bairro}
+            </option>
+          ))}
+        </select>
+
+        <label className="sr-only" htmlFor="filter-period">
+          Período
+        </label>
+        <select
+          id="filter-period"
+          value={selectedPeriod}
+          onChange={(event) =>
+            setSelectedPeriod(event.target.value as EventPeriod)
+          }
+          className="feed-select feed-select--bar"
+        >
+          <option value="TODOS">Qualquer data</option>
+          <option value="FIM_DE_SEMANA">{weekendWindowLabel()}</option>
+          <option value="PASSADOS">Já realizados</option>
+        </select>
+
+        <button
+          type="button"
+          className="feed-clear feed-clear--bar"
+          onClick={handleResetFilters}
+        >
+          Limpar
+        </button>
+
+        <button
+          type="button"
+          className="feed-filters-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="feed-filters-panel"
+          onClick={() => setFiltersOpen((value) => !value)}
+        >
+          Filtros
+          {activeFilterCount > 0 ? (
+            <span className="feed-filters-count">{activeFilterCount}</span>
+          ) : null}
+        </button>
+
+        <div
+          id="feed-filters-panel"
+          className={`feed-filters-panel ${filtersOpen ? "is-open" : ""}`}
+        >
+          <label htmlFor="filter-neighborhood-mobile">Bairro</label>
+          <select
+            id="filter-neighborhood-mobile"
+            value={selectedNeighborhood}
+            onChange={(event) => setSelectedNeighborhood(event.target.value)}
+            className="feed-select"
+          >
+            <option value="TODOS">Todos os bairros</option>
+            {neighborhoods.map((bairro) => (
+              <option key={bairro} value={bairro}>
+                {bairro}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="filter-category-mobile">Categoria</label>
+          <select
+            id="filter-category-mobile"
+            value={selectedCategory}
+            onChange={(event) => setSelectedCategory(event.target.value)}
+            className="feed-select"
+          >
+            {CHIPS.map((chip) => (
+              <option key={chip.value} value={chip.value}>
+                {chip.label}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="filter-period-mobile">Período</label>
+          <select
+            id="filter-period-mobile"
+            value={selectedPeriod}
+            onChange={(event) =>
+              setSelectedPeriod(event.target.value as EventPeriod)
+            }
+            className="feed-select"
+          >
+            <option value="TODOS">Qualquer data</option>
+            <option value="FIM_DE_SEMANA">{weekendWindowLabel()}</option>
+            <option value="PASSADOS">Já realizados</option>
+          </select>
+
+          <button
+            type="button"
+            className="feed-clear"
+            onClick={handleResetFilters}
+          >
+            Limpar filtros
+          </button>
+        </div>
+
+        <div
+          className="feed-toggle"
+          role="group"
+          aria-label="Modo de visualização"
+        >
+          <button
+            type="button"
+            aria-pressed={mobileView === "lista"}
+            onClick={() => setMobileView("lista")}
+          >
+            Lista
+          </button>
+          <button
+            type="button"
+            aria-pressed={mobileView === "mapa"}
+            onClick={() => setMobileView("mapa")}
+          >
+            Mapa
+          </button>
+        </div>
+      </div>
+
+      <div className="feed-chips" role="group" aria-label="Categorias culturais">
+        {CHIPS.map((chip) => {
+          const isActive = selectedCategory === chip.value;
+          return (
             <button
+              key={chip.value}
               type="button"
-              onClick={handleResetFilters}
-              className="cursor-pointer text-[11px] font-bold underline hover:text-neutral-600"
+              aria-pressed={isActive}
+              onClick={() => setSelectedCategory(chip.value)}
+              className={`feed-chip ${isActive ? "is-active" : ""}`}
             >
-              Limpar
+              {chip.value === "TODAS" ? null : (
+                <CultureEmblem
+                  variant={emblemForCategory(chip.value)}
+                  size="sm"
+                  active={isActive}
+                />
+              )}
+              {chip.label}
             </button>
+          );
+        })}
+      </div>
+
+      <div
+        className={`feed-layout ${
+          mobileView === "mapa" ? "is-map-view" : "is-list-view"
+        }`}
+      >
+        <section className="feed-list-col" aria-label="Eventos encontrados">
+          <div className="feed-list-head">
+            <h2>
+              {filteredEvents.length}{" "}
+              {filteredEvents.length === 1 ? "evento" : "eventos"}
+            </h2>
+            <span className="feed-list-order">Por data mais próxima</span>
+            <span className="sr-only" role="status" aria-live="polite">
+              {filteredEvents.length}{" "}
+              {filteredEvents.length === 1
+                ? "evento encontrado"
+                : "eventos encontrados"}
+            </span>
           </div>
 
-          <div className="mt-4 space-y-4">
-            <div>
-              <label
-                htmlFor="filter-search"
-                className="block text-xs font-bold uppercase"
-              >
-                Busca por palavra-chave
-              </label>
-              <input
-                id="filter-search"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Ex.: Samba, Tambor, Teatro..."
-                className="mt-1 w-full border-2 border-black px-3 py-1.5 text-xs focus:outline-2 focus:outline-offset-2 focus:outline-black"
-              />
+          {filteredEvents.length === 0 ? (
+            <div role="status" className="feed-empty">
+              <p>Nenhum evento com esses filtros.</p>
+              <p>Ajuste a busca ou limpe os filtros para ver a agenda toda.</p>
+              <button type="button" onClick={handleResetFilters}>
+                Mostrar todos os eventos
+              </button>
             </div>
+          ) : (
+            <Reveal className="feed-grid" stagger={45}>
+              {filteredEvents.map((event, index) => {
+                const photo = eventPhoto(event);
+                const date = dateParts(event.date);
+                const isCancelled = event.status === "CANCELADO";
+                const isPulsing = pulseId === event.id;
 
-            <div>
-              <label
-                htmlFor="filter-neighborhood"
-                className="block text-xs font-bold uppercase"
-              >
-                Bairro de São Luís
-              </label>
-              <select
-                id="filter-neighborhood"
-                value={selectedNeighborhood}
-                onChange={(e) => setSelectedNeighborhood(e.target.value)}
-                className="mt-1 w-full border-2 border-black bg-white px-2.5 py-1.5 text-xs font-medium"
-              >
-                <option value="TODOS">Todos os bairros</option>
-                {SAO_LUIS_NEIGHBORHOODS.map((bairro) => (
-                  <option key={bairro} value={bairro}>
-                    {bairro}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="filter-category"
-                className="block text-xs font-bold uppercase"
-              >
-                Categoria Cultural
-              </label>
-              <select
-                id="filter-category"
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="mt-1 w-full border-2 border-black bg-white px-2.5 py-1.5 text-xs font-medium"
-              >
-                <option value="TODAS">Todas as categorias</option>
-                <option value="bumba">Bumba Meu Boi</option>
-                <option value="musica">Música, reggae e shows</option>
-                <option value="teatro">Teatro</option>
-                <option value="gastronomia">Gastronomia</option>
-                <option value="museu">Museus e exposições</option>
-                <option value="tambor">Tambor de Crioula</option>
-                <option value="samba">Samba e pagode</option>
-                <option value="orla">Orla e praia</option>
-                <option value="feirinha">Feirinhas e artesanato</option>
-                <option value="cinema">Cinema e audiovisual</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="filter-period"
-                className="block text-xs font-bold uppercase"
-              >
-                Período / Data
-              </label>
-              <select
-                id="filter-period"
-                value={selectedPeriod}
-                onChange={(e) => setSelectedPeriod(e.target.value)}
-                className="mt-1 w-full border-2 border-black bg-white px-2.5 py-1.5 text-xs font-medium"
-              >
-                <option value="TODOS">Qualquer data</option>
-                <option value="FIM_DE_SEMANA">Este fim de semana</option>
-                <option value="PASSADOS">Eventos já realizados</option>
-              </select>
-            </div>
-
-            <p className="border-t border-dashed border-black pt-3 text-[11px] text-neutral-700">
-              Combine bairro, categoria e período para encontrar o rolê. Os
-              filtros também atualizam o mapa.
-            </p>
-          </div>
-        </aside>
-
-        <section className="space-y-6">
-          <div className="border-2 border-black bg-white p-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h2 className="text-xs font-black uppercase tracking-widest">
-                  Mapa de eventos em São Luís
-                </h2>
-                <p className="mt-1 text-xs text-neutral-600">
-                  Exibindo {filteredEvents.length} marcador(es) animado(s) por
-                  categoria cultural
-                </p>
-              </div>
-              <div
-                className="flex gap-1"
-                role="group"
-                aria-label="Tema do mapa"
-              >
-                {THEMES.map(({ value, label }) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setTheme(value)}
-                    aria-pressed={theme === value}
-                    className={`cursor-pointer border border-black px-2.5 py-1 text-xs font-bold uppercase ${
-                      theme === value
-                        ? "bg-black text-white"
-                        : "bg-white text-black hover:bg-neutral-100"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-3">
-              <EventMap events={filteredEvents} theme={theme} />
-            </div>
-          </div>
-
-          <div className="border-2 border-black bg-white p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-3">
-              <div>
-                <h2 className="text-sm font-black uppercase tracking-wider">
-                  Feed de Eventos Encontrados ({filteredEvents.length})
-                </h2>
-                <p className="text-xs text-neutral-600">
-                  Clique em &ldquo;Ver detalhes&rdquo; para abrir a ficha completa ou salve na sua agenda pessoal
-                </p>
-              </div>
-              <span className="border border-black bg-neutral-100 px-2.5 py-1 text-[11px] font-bold uppercase">
-                Ordenado por data mais próxima
-              </span>
-            </div>
-
-            {isLoadingFeed ? (
-              <div
-                aria-busy="true"
-                aria-label="Carregando eventos"
-                className="mt-4 grid gap-4 sm:grid-cols-2"
-              >
-                {[0, 1, 2, 3].map((slot) => (
-                  <div
-                    key={slot}
-                    className="animate-pulse border-2 border-black bg-neutral-100 p-4"
-                  >
-                    <div className="h-4 w-1/2 bg-neutral-300" />
-                    <div className="mt-3 h-5 w-3/4 bg-neutral-300" />
-                    <div className="mt-2 h-3 w-full bg-neutral-200" />
-                    <div className="mt-1 h-3 w-5/6 bg-neutral-200" />
-                    <div className="mt-4 h-8 w-full bg-neutral-300" />
-                  </div>
-                ))}
-              </div>
-            ) : filteredEvents.length === 0 ? (
-              <div
-                role="status"
-                className="anim-rise my-6 border-2 border-dashed border-black bg-neutral-50 p-8 text-center"
-              >
-                <p className="text-base font-black uppercase text-black">
-                  Nenhum evento corresponde aos filtros aplicados
-                </p>
-                <p className="mt-2 text-xs text-neutral-700">
-                  Ajuste o termo de busca, escolha outro bairro de São Luís ou
-                  limpe os filtros para ver todos os eventos.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="mt-4 cursor-pointer border-2 border-black bg-black px-4 py-2 text-xs font-bold uppercase text-white hover:bg-neutral-800"
-                >
-                  Mostrar todos os eventos
-                </button>
-              </div>
-            ) : (
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {filteredEvents.map((event, index) => (
+                return (
                   <article
                     key={event.id}
-                    className="anim-rise flex flex-col justify-between border-2 border-black bg-white p-4"
-                    style={{ animationDelay: `${Math.min(index, 7) * 45}ms` }}
+                    className={`feed-card2 ${isCancelled ? "is-cancelled" : ""}`}
+                    onMouseEnter={() => setActiveId(event.id)}
+                    onMouseLeave={() => setActiveId(null)}
+                    onFocus={() => setActiveId(event.id)}
+                    onBlur={() => setActiveId(null)}
                   >
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-1">
-                        <span className="border border-black bg-neutral-100 px-2 py-0.5 text-[11px] font-black uppercase">
-                          {categoryLabel(event.category)} · {event.neighborhood}
+                    <a
+                      className="feed-card2__media"
+                      href={`/evento/${event.id}`}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                    >
+                      <Photo
+                        src={photo.src}
+                        alt={photo.alt}
+                        tone={photo.tone}
+                        aspect="16/10"
+                        className="feed-card-photo"
+                        priority={index < 2}
+                      />
+                      <span className="feed-card2__date">
+                        <strong>{date.day}</strong>
+                        <span>
+                          {date.month} · {date.weekday}
                         </span>
-                        <span
-                          className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
-                            event.status === "CANCELADO"
-                              ? "bg-red-200 text-red-950"
-                              : event.status === "REALIZADO"
-                                ? "bg-neutral-200 text-neutral-800"
-                                : "bg-emerald-200 text-emerald-950"
-                          }`}
-                        >
-                          {event.status}
+                      </span>
+                    </a>
+
+                    <div className="feed-card2__body">
+                      <p className="feed-card2__meta">
+                        <span className="feed-card2__cat">
+                          <CultureEmblem
+                            variant={emblemForCategory(event.category)}
+                            size="sm"
+                          />
+                          {categoryShortLabel(event.category)}
                         </span>
-                      </div>
-
-                      <h3 className="mt-3 text-base font-black leading-snug">
-                        <a
-                          href={`#/evento/${event.id}`}
-                          className="hover:underline focus:outline-2 focus:outline-offset-2 focus:outline-black"
-                        >
-                          {event.title}
-                        </a>
-                      </h3>
-
-                      <p className="mt-1.5 text-xs text-neutral-700 line-clamp-2">
-                        {event.description}
+                        <span>{event.neighborhood}</span>
+                        {event.status !== "ATIVO" && !isCancelled ? (
+                          <span className="feed-status is-done">
+                            {event.status === "REALIZADO"
+                              ? "Realizado"
+                              : event.status}
+                          </span>
+                        ) : null}
+                        {isCancelled ? (
+                          <span className="feed-status is-cancelled">
+                            Cancelado
+                          </span>
+                        ) : null}
                       </p>
 
-                      <dl className="mt-3 space-y-1 text-xs text-neutral-800">
-                        <div>
-                          <dt className="inline font-bold">Data e Horário: </dt>
-                          <dd className="inline">
-                            {event.date} · {event.time}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="inline font-bold">Local: </dt>
-                          <dd className="inline">{event.location}</dd>
-                        </div>
-                      </dl>
-                    </div>
+                      <h3 className="feed-card2__title">
+                        <a href={`/evento/${event.id}`}>{event.title}</a>
+                      </h3>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 pt-3">
-                      <a
-                        href={`#/evento/${event.id}`}
-                        className="border-2 border-black bg-white px-3 py-1.5 text-xs font-black uppercase text-black hover:bg-neutral-100"
-                      >
-                        Ver detalhes
-                      </a>
+                      <p className="feed-card2__where">
+                        {event.location} · {prettyDate(event.date)} · {event.time}
+                      </p>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onToggleFavorite(event.id);
-                          setPulsingId(event.id);
-                        }}
-                        onAnimationEnd={() =>
-                          setPulsingId((current) =>
-                            current === event.id ? null : current,
-                          )
-                        }
-                        aria-pressed={event.isFavorite}
-                        className={`cursor-pointer border-2 border-black px-3 py-1.5 text-xs font-black uppercase ${
-                          event.isFavorite
-                            ? "bg-black text-white"
-                            : "bg-amber-100 text-black hover:bg-amber-200"
-                        } ${pulsingId === event.id ? "anim-pop" : ""}`}
-                      >
-                        {event.isFavorite
-                          ? "★ Salvo na agenda"
-                          : "☆ Tenho interesse"}
-                      </button>
+                      <div className="feed-card2__actions">
+                        <a
+                          href={`/evento/${event.id}`}
+                          className="feed-card2__more"
+                        >
+                          Ver detalhes <span aria-hidden="true">→</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleFavorite(event.id)}
+                          aria-pressed={event.isFavorite}
+                          className={`feed-card2__save ${
+                            event.isFavorite ? "is-saved" : ""
+                          } ${isPulsing ? "is-pulsing" : ""}`}
+                        >
+                          {event.isFavorite ? "Salvo na agenda" : "Salvar"}
+                        </button>
+                      </div>
                     </div>
                   </article>
-                ))}
-              </div>
-            )}
-
-            {useServerFeed && hasMore && !isLoadingFeed && (
-              <div className="mt-5 text-center">
-                <button
-                  type="button"
-                  onClick={handleLoadMore}
-                  disabled={apiLoadingMore}
-                  className="cursor-pointer border-2 border-black bg-white px-5 py-2 text-xs font-black uppercase text-black hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {apiLoadingMore ? "Carregando..." : "Carregar mais eventos"}
-                </button>
-              </div>
-            )}
-          </div>
+                );
+              })}
+            </Reveal>
+          )}
         </section>
+
+        <aside id="mapa" className="feed-map-col" aria-label="Mapa dos rolês">
+          <div className="feed-map-head">
+            <h2>Mapa dos rolês</h2>
+            <div className="feed-map-head__side">
+              <span className="feed-map-count">
+                {filteredEvents.length} pinos
+              </span>
+              <a className="feed-map-expand" href="/mapa">
+                Tela cheia
+              </a>
+            </div>
+          </div>
+
+          <div className="feed-map-frame">
+            <Suspense
+              fallback={
+                <p className="feed-map-loading" role="status">
+                  Carregando mapa…
+                </p>
+              }
+            >
+              <EventMap
+                events={filteredEvents}
+                theme={theme}
+                activeEventId={activeId}
+                onSelectEvent={openFromMap}
+              />
+            </Suspense>
+            <p className="feed-map-stamp">
+              <ScrambleMeta text="02°31'S · 44°18'W" trigger="hover" />
+            </p>
+          </div>
+
+          <div className="feed-map-foot">
+            <span className="feed-map-legend">Toque em um pino para abrir</span>
+            <MapThemePicker value={theme} onChange={setTheme} />
+          </div>
+        </aside>
       </div>
     </div>
   );

@@ -10,27 +10,17 @@ import reggaeSvg from "../assets/markers/reggae.svg?raw";
 import sambaSvg from "../assets/markers/samba.svg?raw";
 import tamborSvg from "../assets/markers/tambor.svg?raw";
 import theaterSvg from "../assets/markers/theater.svg?raw";
+import { categoryLabel } from "./categories";
 import { normalizeCategory } from "./map";
 import type { EventCategory, MapEvent } from "../types/event";
+
+export { categoryLabel } from "./categories";
 
 const NEUTRAL_MARKER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 52" width="44" height="52" aria-hidden="true" focusable="false">
   <path d="M22 1.5C10.7 1.5 1.5 10.7 1.5 22c0 14.2 20.5 28.5 20.5 28.5S42.5 36.2 42.5 22C42.5 10.7 33.3 1.5 22 1.5Z" fill="#64748b" stroke="#ffffff" stroke-width="2" />
   <circle cx="22" cy="22" r="13" fill="#f1f5f9" />
   <circle cx="22" cy="22" r="4" fill="#64748b" />
 </svg>`;
-
-const CATEGORY_LABELS: Record<EventCategory, string> = {
-  bumba: "Bumba Meu Boi",
-  musica: "Música, reggae e shows",
-  teatro: "Teatro",
-  gastronomia: "Gastronomia",
-  museu: "Museus e exposições",
-  tambor: "Tambor de Crioula",
-  samba: "Samba e pagode",
-  orla: "Orla e praia",
-  feirinha: "Feirinhas e artesanato",
-  cinema: "Cinema e audiovisual",
-};
 
 const CATEGORY_SVGS: Record<EventCategory, string> = {
   bumba: bumbaSvg,
@@ -78,14 +68,20 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => HTML_ENTITIES[character]);
 }
 
-export function categoryLabel(category: string | null | undefined): string {
+export function markerSvgFor(
+  category: string | null | undefined,
+  uniqueSuffix?: string,
+): string {
   const normalized = normalizeCategory(category);
-  return normalized ? CATEGORY_LABELS[normalized] : "Outra categoria";
-}
+  const svg = normalized ? CATEGORY_SVGS[normalized] : NEUTRAL_MARKER;
+  if (!uniqueSuffix) {
+    return svg;
+  }
 
-export function markerSvgFor(category: string | null | undefined): string {
-  const normalized = normalizeCategory(category);
-  return normalized ? CATEGORY_SVGS[normalized] : NEUTRAL_MARKER;
+  const suffix = `-${uniqueSuffix.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return svg
+    .replace(/\bid="([^"]+)"/g, (_, id: string) => `id="${id}${suffix}"`)
+    .replace(/url\(#([^)]+)\)/g, (_, id: string) => `url(#${id}${suffix})`);
 }
 
 export function markerMetricsFor(
@@ -96,7 +92,7 @@ export function markerMetricsFor(
 }
 
 export function eventLabel(event: MapEvent): string {
-  return `${event.title} — ${categoryLabel(event.category)}`;
+  return `${event.title} · ${categoryLabel(event.category)}`;
 }
 
 export function createEventIcon(
@@ -110,12 +106,13 @@ export function createEventIcon(
   const delay = Math.min(index, 9) * 45;
   const dropClass = animate ? " event-marker-drop" : "";
   const dropStyle = animate ? ` style="animation-delay:${delay}ms"` : "";
+  const uniqueSuffix = `${event.id}-${index}`;
 
   return L.divIcon({
     // A queda fica no wrapper e o giro no inner. Se as duas animações
     // disputassem o mesmo elemento, voltar do hover reiniciaria a queda e o
     // ícone desapareceria durante o animation-delay.
-    html: `<div class="event-marker-frame${dropClass}"${dropStyle}><div class="event-marker-inner" role="img" aria-label="${safeLabel}" title="${safeLabel}">${markerSvgFor(event.category)}</div></div>`,
+    html: `<div class="event-marker-frame${dropClass}"${dropStyle}><div class="event-marker-inner" role="img" aria-label="${safeLabel}" title="${safeLabel}">${markerSvgFor(event.category, uniqueSuffix)}</div></div>`,
     className: "event-marker",
     iconSize: [metrics.width, metrics.height],
     iconAnchor: metrics.anchor,

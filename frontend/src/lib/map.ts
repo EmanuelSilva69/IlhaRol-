@@ -3,26 +3,84 @@ import type { EventCategory, MapTheme } from "../types/event";
 export const DEFAULT_CENTER: [number, number] = [-2.5307, -44.3068];
 export const DEFAULT_ZOOM = 13;
 
+// Os tiles raster são servidos pelo CARTO. A chave é pública no cliente,
+// como qualquer chave de basemap raster; restrinja os domínios no painel do
+// CARTO e use VITE_CARTO_API_KEY para trocar a chave sem editar o código.
+const CARTO_API_KEY =
+  import.meta.env.VITE_CARTO_API_KEY ||
+  "cb1_57o6_1_3d9ecbeb6122fd418e592c10";
+
+const CARTO_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+const cartoRaster = (style: string) =>
+  `https://basemaps.cartocdn.com/${style}/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`;
+
 export const THEME_TILES: Record<
   MapTheme,
   { url: string; attribution: string }
 > = {
   light: {
-    url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    url: cartoRaster("rastertiles/voyager"),
+    attribution: CARTO_ATTRIBUTION,
   },
   dark: {
-    url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    url: cartoRaster("dark_all"),
+    attribution: CARTO_ATTRIBUTION,
   },
   thematic: {
-    url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    url: cartoRaster("light_all"),
+    attribution: CARTO_ATTRIBUTION,
+  },
+  sepia: {
+    url: cartoRaster("rastertiles/voyager"),
+    attribution: CARTO_ATTRIBUTION,
+  },
+  azulejo: {
+    url: cartoRaster("light_all"),
+    attribution: CARTO_ATTRIBUTION,
   },
 };
+
+export interface MapThemeOption {
+  value: MapTheme;
+  label: string;
+  description: string;
+  colors: [string, string];
+}
+
+export const MAP_THEME_OPTIONS: MapThemeOption[] = [
+  {
+    value: "light",
+    label: "Voyager",
+    description: "Ruas, praças e nomes em cores suaves.",
+    colors: ["#1f4d3a", "#d6a84b"],
+  },
+  {
+    value: "dark",
+    label: "Noturno",
+    description: "Fundo escuro para o tema Tinta.",
+    colors: ["#14100d", "#e8664a"],
+  },
+  {
+    value: "thematic",
+    label: "Papel",
+    description: "Base clara e minimalista, próxima do papel.",
+    colors: ["#f2e8d4", "#a3261b"],
+  },
+  {
+    value: "sepia",
+    label: "Cordel",
+    description: "Voyager com tom quente de xilogravura.",
+    colors: ["#8a5408", "#1f4d3a"],
+  },
+  {
+    value: "azulejo",
+    label: "Azulejo",
+    description: "Base clara com tonalidade azul e verde.",
+    colors: ["#27566b", "#7fb08d"],
+  },
+];
 
 const CATEGORY_ALIASES: Record<string, EventCategory> = {
   bumba: "bumba",
@@ -95,22 +153,6 @@ const CATEGORY_ALIASES: Record<string, EventCategory> = {
   "festival audiovisual": "cinema",
 };
 
-// Chave pública de basemap raster. Pode ser trocada por VITE_CARTO_API_KEY
-// (o Docker Compose repassa CARTO_API_KEY do devops/.env). O fallback garante
-// que o mapa funcione também no `npm run dev` sem .env.
-const CARTO_API_KEY =
-  (import.meta.env.VITE_CARTO_API_KEY as string | undefined) ||
-  "cb1_57o6_1_3d9ecbeb6122fd418e592c10";
-
-function withCartoKey(url: string, apiKey?: string): string {
-  if (!apiKey) {
-    return url;
-  }
-
-  const separator = url.includes("?") ? "&" : "?";
-  return `${url}${separator}key=${encodeURIComponent(apiKey)}`;
-}
-
 export function normalizeCategory(
   value: string | null | undefined,
 ): EventCategory | null {
@@ -131,10 +173,6 @@ export function resolveTheme(theme?: MapTheme): MapTheme {
   return theme ?? "light";
 }
 
-export function tileConfigFor(
-  theme?: MapTheme,
-  apiKey: string | undefined = CARTO_API_KEY,
-) {
-  const config = THEME_TILES[resolveTheme(theme)];
-  return { ...config, url: withCartoKey(config.url, apiKey) };
+export function tileConfigFor(theme?: MapTheme) {
+  return { ...THEME_TILES[resolveTheme(theme)] };
 }
