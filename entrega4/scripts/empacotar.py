@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Empacota a Entrega 4 com caminhos POSIX dentro do ZIP."""
+"""Empacota uma pasta em ZIP com caminhos POSIX."""
 import os
+import sys
 import zipfile
 
 BASE = r"C:\Users\Emanuel\Desktop\iteilharolê\entrega4"
-STAGE = os.path.join(BASE, "pacote")
-OUT = os.path.join(BASE, "IlhaRole_Entrega4.zip")
+STAGE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(BASE, "pacote")
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(BASE, "IlhaRole_Entrega4.zip")
 
 with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for root, dirs, files in os.walk(STAGE):
