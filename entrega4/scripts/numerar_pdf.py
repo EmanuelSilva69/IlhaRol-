@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Numera as páginas do relatório (a capa não recebe número)."""
+import sys
+
 import pymupdf
 
-PDF = r"C:\Users\Emanuel\Desktop\iteilharolê\entrega4\relatorio.pdf"
+PDF = sys.argv[1] if len(sys.argv) > 1 else r"C:\Users\Emanuel\Desktop\iteilharolê\entrega4\relatorio.pdf"
 
 doc = pymupdf.open(PDF)
 total = doc.page_count

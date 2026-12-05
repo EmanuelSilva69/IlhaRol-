@@ -1145,7 +1145,7 @@ def build():
     <tr><td>Um único arquivo <code>.zip</code> com <code>relatorio.pdf</code>, <code>codigo/</code> e <code>repositorio.txt</code></td><td><span class="badge badge--green">Atendido</span></td><td>Pacote <code>IlhaRole_Entrega4.zip</code> na raiz da entrega</td></tr>
     <tr><td>Relatório com capturas de cada tela ou estado e descrição de telas, funções e RFs</td><td><span class="badge badge--green">Atendido</span></td><td>Seção 4 · 45 figuras comentadas</td></tr>
     <tr><td>PRD final no relatório</td><td><span class="badge badge--green">Atendido</span></td><td>Anexo A · PRD v2 consolidado</td></tr>
-    <tr><td>Pasta <code>codigo/</code> com o código-fonte, sem <code>node_modules</code> nem <code>.git</code></td><td><span class="badge badge--green">Atendido</span></td><td><code>codigo/</code> com frontend, backend, devops, design_cordel e openspec</td></tr>
+    <tr><td>Pasta <code>codigo/</code> com o código-fonte, sem <code>node_modules</code> nem <code>.git</code></td><td><span class="badge badge--green">Atendido</span></td><td><code>codigo/</code> com frontend, backend, devops e openspec</td></tr>
     <tr><td><code>repositorio.txt</code> com o link público</td><td><span class="badge badge--green">Atendido</span></td><td><a href="https://github.com/EmanuelSilva69/IlhaRol-">github.com/EmanuelSilva69/IlhaRol-</a></td></tr>
     <tr><td>Nome completo de todos os integrantes no PDF</td><td><span class="badge badge--green">Atendido</span></td><td>Capa e seção 1.3 · seis nomes</td></tr>
     <tr><td>100% dos requisitos essenciais funcionando</td><td><span class="badge badge--green">Atendido</span></td><td>Seção 3 · 7/7 essenciais e 296 testes</td></tr>
@@ -1223,11 +1223,10 @@ def build():
     ├── backend/
     ├── devops/
     ├── frontend/
-    ├── design_cordel/
     └── openspec/</pre>
 
   <h3>B.4 Observações finais</h3>
-  <p>O código enviado em <code>codigo/</code> é uma cópia do repositório na tag <code>v1.0</code>, sem <code>node_modules</code>, <code>.git</code>, <code>dist</code>, caches ou arquivos <code>.env</code> reais. O relatório foi gerado a partir das capturas da aplicação em execução e dos resultados de teste de 04/12/2026. Dúvidas sobre a execução podem ser resolvidas pelo README da raiz e pelos READMEs de <code>frontend/</code>, <code>backend/</code> e <code>devops/</code>.</p>
+  <p>O código enviado em <code>codigo/</code> é uma cópia do repositório na tag <code>v1.0</code>, sem <code>node_modules</code>, <code>.git</code>, <code>dist</code>, caches ou arquivos <code>.env</code> reais. O protótipo <code>design_cordel/</code> e os documentos iniciais permanecem disponíveis no repositório público. O relatório foi gerado a partir das capturas da aplicação em execução e dos resultados de teste de 04/12/2026. Dúvidas sobre a execução podem ser resolvidas pelo README da raiz e pelos READMEs de <code>frontend/</code>, <code>backend/</code> e <code>devops/</code>.</p>
 
   <h3>B.5 Ficha técnica do documento</h3>
   <table class="compact">
